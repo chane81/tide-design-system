@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 import { expectFocusHalo, expectNoFocusHalo, haloColor } from "../../test/focus";
@@ -314,5 +314,111 @@ describe("forced-colors", () => {
     expect(style.borderTopWidth).toBe("1px");
     expect(style.borderTopStyle).toBe("solid");
     expect(style.borderTopColor).not.toBe(transparent);
+  });
+});
+
+describe("숫자 type", () => {
+  test("hover해도 브라우저 기본 spinner가 나타나지 않고, 다른 type에는 손대지 않는다", async () => {
+    await render(
+      <div className="w-40">
+        <Input type="number" aria-label="인원" data-testid="number" defaultValue={2} />
+        <Input aria-label="이름" />
+      </div>,
+    );
+    const number = page.getByRole("spinbutton", { name: "인원" });
+    const text = page.getByRole("textbox", { name: "이름" });
+    expect(getComputedStyle(number.element()).appearance).toBe("textfield");
+    expect(getComputedStyle(text.element()).appearance).not.toBe("textfield");
+
+    // 가상 요소 spin button은 getComputedStyle로 읽히지 않아 hover 전후 화면으로 비교한다.
+    // forced-colors에서는 브라우저가 hover 때 경계 색을 바꿔 화면이 달라진다.
+    if (forcedColors()) return;
+    const before = await commands.screenshotTestId("number");
+    await userEvent.hover(number);
+    expect(await commands.screenshotTestId("number")).toBe(before);
+  });
+
+  test("spinner가 없어도 화살표 키·step·min/max·valueAsNumber는 그대로다", async () => {
+    await render(
+      <Input type="number" aria-label="인원" min={1} max={3} step={1} defaultValue={2} />,
+    );
+    const input = page.getByRole("spinbutton", { name: "인원" });
+    await userEvent.click(input);
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.element(input).toHaveValue(3);
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.element(input).toHaveValue(3);
+    await userEvent.keyboard("{ArrowDown}");
+    expect((input.element() as HTMLInputElement).valueAsNumber).toBe(2);
+  });
+
+  test("한글 IME 조합 글자는 칸에 남지 않고, 앞서 입력한 숫자와 넘긴 처리기는 그대로다", async () => {
+    const onCompositionStart = vi.fn();
+    const onInput = vi.fn();
+    await render(
+      <Input
+        type="number"
+        aria-label="인원"
+        onCompositionStart={onCompositionStart}
+        onInput={onInput}
+      />,
+    );
+    const input = page.getByRole("spinbutton", { name: "인원" });
+    const element = input.element() as HTMLInputElement;
+    await userEvent.click(input);
+    await userEvent.keyboard("6");
+
+    await commands.imeCompose(["ㄹ", "라"]);
+    expect(element.value).toBe("6");
+    expect(element.validity.badInput).toBe(false);
+
+    await commands.imeCompose([], "라");
+    await userEvent.keyboard("7");
+    await expect.element(input).toHaveValue(67);
+    expect(onCompositionStart).toHaveBeenCalled();
+    expect(onInput.mock.calls.length).toBeGreaterThanOrEqual(4);
+  });
+
+  test("제어 입력도 조합 중 onChange가 앞서 입력한 숫자를 읽는다", async () => {
+    const changes: string[] = [];
+    function Count(): ReactElement {
+      const [value, setValue] = useState("");
+
+      return (
+        <Input
+          type="number"
+          aria-label="인원"
+          value={value}
+          onChange={(event) => {
+            changes.push(event.target.value);
+            setValue(event.target.value);
+          }}
+        />
+      );
+    }
+    await render(<Count />);
+    const input = page.getByRole("spinbutton", { name: "인원" });
+    await userEvent.click(input);
+    await userEvent.keyboard("6");
+    await commands.imeCompose(["ㄹ"], "ㄹ");
+
+    await expect.element(input).toHaveValue(6);
+    expect(changes).not.toContain("");
+  });
+
+  test("IME로 확정한 전각 숫자는 브라우저 숫자 검증대로 들어간다", async () => {
+    await render(<Input type="number" aria-label="인원" />);
+    const input = page.getByRole("spinbutton", { name: "인원" });
+    await userEvent.click(input);
+    await commands.imeCompose(["１", "１２"], "１２");
+    await expect.element(input).toHaveValue(12);
+  });
+
+  test("text type의 IME 조합은 그대로 둔다", async () => {
+    await render(<Input aria-label="이름" />);
+    const input = page.getByRole("textbox", { name: "이름" });
+    await userEvent.click(input);
+    await commands.imeCompose(["ㄱ", "가"], "가");
+    await expect.element(input).toHaveValue("가");
   });
 });

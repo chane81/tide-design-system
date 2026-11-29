@@ -6,6 +6,7 @@ import { maxWorkers } from "../../vitest.workers";
 
 import {
   emulateReducedMotion,
+  imeCompose,
   mouseDownAtCorner,
   mouseDownOn,
   mouseLeavePage,
@@ -40,6 +41,7 @@ export default defineConfig({
             provider: playwright(),
             commands: {
               emulateReducedMotion,
+              imeCompose,
               mouseDownOn,
               mouseDownAtCorner,
               mouseLeavePage,

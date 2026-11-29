@@ -4,6 +4,8 @@ import type { ComponentProps, ReactElement } from "react";
 import { cn } from "../_internal/libs/cn";
 import { useFieldControl } from "../_internal/hooks/useFieldControl";
 import { inputBaseClass, inputSizeClass, type InputSize } from "../_internal/constants/inputClass";
+import { numberInputClass } from "./constants/numberInputClass";
+import { useNumberCompositionGuard } from "./hooks/useNumberCompositionGuard";
 
 export interface InputOwnProps {
   /** 높이 `sm` 32px, `md` 40px, `lg` 48px. 같은 size의 Button과 높이가 같다. 기본값은 `md`다. */
@@ -32,8 +34,13 @@ export function Input({
   className,
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
+  type,
+  onCompositionStart,
+  onInput,
   ...props
 }: InputProps): ReactElement {
+  const isNumber = type === "number";
+  const compositionGuard = useNumberCompositionGuard(isNumber, { onCompositionStart, onInput });
   const control = useFieldControl({
     id,
     invalid,
@@ -46,8 +53,10 @@ export function Input({
   return (
     <input
       {...props}
+      {...compositionGuard}
       {...control}
-      className={cn(inputSizeClass[size], inputBaseClass, className)}
+      type={type}
+      className={cn(inputSizeClass[size], inputBaseClass, isNumber && numberInputClass, className)}
     />
   );
 }
