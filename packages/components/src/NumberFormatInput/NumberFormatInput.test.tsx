@@ -5,8 +5,9 @@ import { render } from "vitest-browser-react";
 
 import { Field } from "../Field/Field";
 import { Input } from "../Input/Input";
-import { NumberFormatInput } from "./NumberFormatInput";
-import type { NumericFormatOptions } from "./types";
+import { formatNumber } from "./libs/formatNumber";
+import { NumberFormatInput, type NumberFormatInputProps } from "./NumberFormatInput";
+import type { NumberFormatOptions, NumericFormatOptions } from "./types";
 
 type Change = [value: number | null, formattedValue: string, digits: string];
 
@@ -341,5 +342,24 @@ describe("IME 조합", () => {
     await userEvent.keyboard("0101");
     await commands.imeCompose(["ㄱ", "가"], "가");
     await expect.element(phone).toHaveValue("010-1");
+  });
+});
+
+describe("formatNumber와 같은 글자", () => {
+  const cases: [number | string, NumberFormatOptions][] = [
+    [1234567.891, { decimalPlaces: 2 }],
+    [7, { decimalPlaces: 2, fixedDecimalPlaces: true, suffix: "%" }],
+    [-1200, { allowNegative: true, prefix: "₩" }],
+    [123456789, { groupStyle: "wan", suffix: "원" }],
+    [1234567.5, { locale: "de-DE" }],
+    ["01012345678", { mask: ["###-###-####", "###-####-####"] }],
+    ["1234567812345678", { mask: "#### #### #### ####" }],
+  ];
+
+  test.each(cases)("%s, %j", async (value, options) => {
+    // 숫자 모드는 문자열 value를 받지 않아 타입을 넓혀 넘긴다.
+    const props = { ...options, defaultValue: value } as NumberFormatInputProps;
+    await render(<NumberFormatInput aria-label="금액" {...props} />);
+    await expect.element(textbox()).toHaveValue(formatNumber(value, options));
   });
 });

@@ -13,6 +13,12 @@ export {
   type NumberFormatInputProps,
   type NumberGroupStyle,
 } from "./NumberFormatInput/index";
+export { formatNumber } from "./NumberFormatInput/libs/formatNumber";
+export type {
+  MaskFormatOptions,
+  NumberFormatOptions,
+  NumericFormatOptions,
+} from "./NumberFormatInput/types";
 export {
   Checkbox,
   type CheckboxOwnProps,
