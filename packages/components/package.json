@@ -53,6 +53,7 @@
     "@tide-design/icons": "workspace:*",
     "clsx": "catalog:",
     "react-aria": "catalog:",
+    "react-number-format": "catalog:",
     "react-stately": "catalog:",
     "tailwind-merge": "catalog:"
   },
