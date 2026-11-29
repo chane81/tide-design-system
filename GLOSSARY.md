@@ -172,6 +172,10 @@ _Avoid_: Dropdown(Menu와 혼동), Picker, 네이티브 select(모양을 Tide가
 글자를 쳐서 옵션을 거르고 하나를 고르는 입력(`Combobox`, `ComboboxItem`, `ComboboxSection`). 입력은 `combobox` 역할의 텍스트 입력이고 치면 친 글자가 들어 있는 옵션만 남은 `listbox`가 열린다. 포커스는 입력에 머물고 목록 안 위치는 가상 포커스(`aria-activedescendant`)다. 옵션의 `value`가 고른 값이고 숨은 input으로 폼에 제출되며, 목록 밖 글자는 값이 되지 않는다(자유 입력 없음). 옵션 몇 개 중 고르는 것은 Select다.
 _Avoid_: Autocomplete(자유 입력을 받는 것으로 읽힘), Typeahead(Menu·Select의 글자 이동과 혼동), Search(검색 결과 화면과 혼동)
 
+**NumberFormatInput (숫자 포맷 입력)**:
+칠 때 바로 구분자·틀을 넣어 보여 주는 숫자 입력(`<input type="text">`). `mask`가 없으면 **숫자 모드**(천 단위·만 단위 묶음, locale 구분자, prefix·suffix, 소수 자릿수, 음수)이고, `mask`가 있으면 **패턴 모드**(전화·카드번호처럼 `#` 자리에 숫자를 채우는 틀, 배열이면 자릿수에 맞는 틀)다. 값은 `onValueChange(value, formattedValue, digits)`로 받는다. `digits`는 숫자만 남긴 문자열이라 앞자리 0·큰 자릿수가 그대로다. 숫자는 이 Component로만 입력하고 `<Input type="number">`는 쓰지 않는다. 증감 버튼은 없다. 같은 옵션으로 글자만 만드는 함수는 `formatNumber`다(ADR 0042).
+_Avoid_: NumberField·NumericInput(증감 버튼이 있는 spinbutton으로 읽힘), MaskedInput, PatternInput, format(라이브러리 prop 이름)
+
 **Tooltip (툴팁)**:
 트리거에 짧은 설명 한 줄을 붙이는 오버레이(`Tooltip`, `TooltipTrigger`, `TooltipContent`). 설명은 `tooltip` 역할이고 열린 동안 트리거의 `aria-describedby`가 가리킨다. 마우스를 올리면 잠깐 뒤에, 키보드 포커스면 바로 열리고 Esc·포커스 이탈·포인터 이탈로 닫힌다. 포커스를 받지 않고 조작 요소를 담지 않는다. 이름(`aria-label`)이 아니라 설명이다. 조작 요소가 필요하면 Popover다.
 _Avoid_: Hint, Title 속성(브라우저 기본 툴팁), Popover

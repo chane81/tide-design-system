@@ -1,0 +1,345 @@
+import { createRef, useState, type ComponentProps, type ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+import { commands, page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+
+import { Field } from "../Field/Field";
+import { Input } from "../Input/Input";
+import { NumberFormatInput } from "./NumberFormatInput";
+import type { NumericFormatOptions } from "./types";
+
+type Change = [value: number | null, formattedValue: string, digits: string];
+
+function Controlled({
+  initial = null,
+  changes,
+  ...props
+}: NumericFormatOptions &
+  Pick<ComponentProps<"input">, "onCompositionStart" | "onInput"> & {
+    initial?: number | null;
+    changes?: Change[];
+  }): ReactElement {
+  const [value, setValue] = useState<number | null>(initial);
+
+  return (
+    <>
+      <NumberFormatInput
+        {...props}
+        aria-label="금액"
+        value={value}
+        onValueChange={(next, formatted, digits) => {
+          changes?.push([next, formatted, digits]);
+          setValue(next);
+        }}
+      />
+      <output data-testid="value">{String(value)}</output>
+      <button type="button" onClick={() => setValue(null)}>
+        비우기
+      </button>
+      <button type="button" onClick={() => setValue(5000)}>
+        5000
+      </button>
+    </>
+  );
+}
+
+const textbox = () => page.getByRole("textbox", { name: "금액" });
+
+describe("Input 연결", () => {
+  test("Field의 label·설명·오류가 연결되고 ref·size·invalid가 Input과 같다", async () => {
+    const ref = createRef<HTMLInputElement>();
+    await render(
+      <div>
+        <Field label="금액" description="원 단위" error="금액을 확인하세요" invalid>
+          <NumberFormatInput ref={ref} size="lg" />
+        </Field>
+        <Input size="lg" aria-label="비교" />
+      </div>,
+    );
+    const input = textbox().element() as HTMLInputElement;
+    const plain = page.getByRole("textbox", { name: "비교" }).element() as HTMLInputElement;
+    expect(ref.current).toBe(input);
+    expect(input.type).toBe("text");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.hasAttribute("data-invalid")).toBe(true);
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toHaveLength(2);
+    expect(input.getBoundingClientRect().height).toBe(plain.getBoundingClientRect().height);
+    await expect.element(page.getByText("금액을 확인하세요")).toBeVisible();
+  });
+
+  test("Field의 disabled·required를 따른다", async () => {
+    await render(
+      <Field label="금액" disabled required>
+        <NumberFormatInput />
+      </Field>,
+    );
+    const input = textbox().element() as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    expect(input.required).toBe(true);
+  });
+
+  test("inputMode는 소수를 받으면 decimal, 정수·패턴이면 numeric이고, 직접 준 값이 이긴다", async () => {
+    await render(
+      <div>
+        <NumberFormatInput aria-label="소수" />
+        <NumberFormatInput aria-label="정수" decimalPlaces={0} />
+        <NumberFormatInput aria-label="전화" mask="###-####-####" />
+        <NumberFormatInput aria-label="직접" inputMode="text" />
+      </div>,
+    );
+    const mode = (name: string) =>
+      (page.getByRole("textbox", { name }).element() as HTMLInputElement).inputMode;
+    expect(mode("소수")).toBe("decimal");
+    expect(mode("정수")).toBe("numeric");
+    expect(mode("전화")).toBe("numeric");
+    expect(mode("직접")).toBe("text");
+  });
+});
+
+describe("숫자 모드", () => {
+  test("칠 때 바로 천 단위 구분자를 넣고 숫자·화면 글자·digits로 알린다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("1234567");
+    await expect.element(textbox()).toHaveValue("1,234,567");
+    expect(changes.at(-1)).toEqual([1234567, "1,234,567", "1234567"]);
+  });
+
+  test("구분자 바로 뒤에서 Backspace를 누르면 앞 숫자를 지운다", async () => {
+    await render(<NumberFormatInput aria-label="금액" defaultValue={12345} />);
+    const element = textbox().element() as HTMLInputElement;
+    await userEvent.click(textbox());
+    element.setSelectionRange(3, 3);
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(textbox()).toHaveValue("1,345");
+  });
+
+  test("prefix·suffix는 값이 있을 때만 붙고 digits에는 들어가지 않는다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} prefix="₩" suffix=" 원" />);
+    await expect.element(textbox()).toHaveValue("");
+    await userEvent.click(textbox());
+    await userEvent.keyboard("12000");
+    await expect.element(textbox()).toHaveValue("₩12,000 원");
+    expect(changes.at(-1)).toEqual([12000, "₩12,000 원", "12000"]);
+  });
+
+  test("decimalPlaces보다 긴 소수는 받지 않고, fixedDecimalPlaces는 blur 때 자리를 채운다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} decimalPlaces={2} fixedDecimalPlaces />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("3.14159");
+    await expect.element(textbox()).toHaveValue("3.14");
+    await userEvent.clear(textbox());
+    await userEvent.keyboard("7");
+    await userEvent.tab();
+    await expect.element(textbox()).toHaveValue("7.00");
+    expect(changes.at(-1)).toEqual([7, "7.00", "7.00"]);
+  });
+
+  test("decimalPlaces 0이면 소수점을 받지 않는다", async () => {
+    await render(<Controlled decimalPlaces={0} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("12.5");
+    await expect.element(textbox()).toHaveValue("125");
+  });
+
+  test("음수는 allowNegative일 때만 받고, `-`만 친 중간 상태는 제어 입력에서도 남는다", async () => {
+    const changes: Change[] = [];
+    await render(
+      <div>
+        <NumberFormatInput aria-label="기본" />
+        <Controlled changes={changes} allowNegative initial={5} />
+      </div>,
+    );
+    await userEvent.click(page.getByRole("textbox", { name: "기본" }));
+    await userEvent.keyboard("-3");
+    await expect.element(page.getByRole("textbox", { name: "기본" })).toHaveValue("3");
+
+    await userEvent.tripleClick(textbox());
+    await userEvent.keyboard("-");
+    await expect.element(textbox()).toHaveValue("-");
+    expect(changes.at(-1)).toEqual([null, "-", "-"]);
+    await userEvent.keyboard("1200");
+    await expect.element(textbox()).toHaveValue("-1,200");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("-1200");
+  });
+
+  test("소수점으로 끝나는 중간 상태가 제어 입력에서 지워지지 않는다", async () => {
+    await render(<Controlled />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("1.");
+    await expect.element(textbox()).toHaveValue("1.");
+    await userEvent.keyboard("5");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("1.5");
+  });
+
+  test("바깥에서 value를 바꾸면 다시 포맷하고, 이때는 onValueChange를 부르지 않는다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} initial={1234} />);
+    await expect.element(textbox()).toHaveValue("1,234");
+    await page.getByRole("button", { name: "5000" }).click();
+    await expect.element(textbox()).toHaveValue("5,000");
+    await page.getByRole("button", { name: "비우기" }).click();
+    await expect.element(textbox()).toHaveValue("");
+    expect(changes).toEqual([]);
+  });
+
+  test("defaultValue는 포맷해 보여 주고 처음 렌더에서 onValueChange를 부르지 않는다", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <NumberFormatInput aria-label="금액" defaultValue={1234.5} onValueChange={onValueChange} />,
+    );
+    await expect.element(textbox()).toHaveValue("1,234.5");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test("만 단위로 묶는다", async () => {
+    await render(<Controlled groupStyle="wan" />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("123456789");
+    await expect.element(textbox()).toHaveValue("1,2345,6789");
+  });
+
+  test("locale의 구분자를 쓰고, 직접 준 구분자가 이긴다", async () => {
+    const changes: Change[] = [];
+    await render(
+      <div>
+        <Controlled changes={changes} locale="de-DE" />
+        <NumberFormatInput aria-label="공백" groupSeparator=" " defaultValue={1234567} />
+      </div>,
+    );
+    await userEvent.click(textbox());
+    await userEvent.keyboard("1234567,5");
+    await expect.element(textbox()).toHaveValue("1.234.567,5");
+    expect(changes.at(-1)).toEqual([1234567.5, "1.234.567,5", "1234567.5"]);
+    await expect.element(page.getByRole("textbox", { name: "공백" })).toHaveValue("1 234 567");
+  });
+
+  test("groupStyle none이면 묶지 않는다", async () => {
+    await render(<NumberFormatInput aria-label="금액" groupStyle="none" defaultValue={1234567} />);
+    await expect.element(textbox()).toHaveValue("1234567");
+  });
+});
+
+describe("패턴 모드", () => {
+  function Phone({ changes }: { changes: Change[] }): ReactElement {
+    const [digits, setDigits] = useState("01012345678");
+
+    return (
+      <>
+        <NumberFormatInput
+          aria-label="휴대폰"
+          mask={["###-###-####", "###-####-####"]}
+          value={digits}
+          onValueChange={(value, formatted, next) => {
+            changes.push([value, formatted, next]);
+            setDigits(next);
+          }}
+        />
+        <output data-testid="digits">{digits}</output>
+      </>
+    );
+  }
+
+  test("문자열 value로 앞자리 0을 지키고, 자릿수에 맞는 틀로 바꾼다", async () => {
+    const changes: Change[] = [];
+    await render(<Phone changes={changes} />);
+    const phone = page.getByRole("textbox", { name: "휴대폰" });
+    await expect.element(phone).toHaveValue("010-1234-5678");
+
+    await userEvent.click(phone);
+    await userEvent.keyboard("{End}{Backspace}");
+    await expect.element(phone).toHaveValue("010-123-4567");
+    expect(changes.at(-1)).toEqual([101234567, "010-123-4567", "0101234567"]);
+    await expect.element(page.getByTestId("digits")).toHaveTextContent("0101234567");
+
+    await userEvent.keyboard("9");
+    await expect.element(phone).toHaveValue("010-1234-5679");
+  });
+
+  test("틀보다 많은 숫자와 숫자가 아닌 글자는 받지 않는다", async () => {
+    await render(<NumberFormatInput aria-label="전화" mask="###-####-####" />);
+    const phone = page.getByRole("textbox", { name: "전화" });
+    await userEvent.click(phone);
+    await userEvent.keyboard("010a1234-56789999");
+    await expect.element(phone).toHaveValue("010-1234-5678");
+  });
+
+  test("비어 있는 자리 앞의 고정 글자는 쓰지 않아 Backspace가 숫자를 지운다", async () => {
+    await render(<NumberFormatInput aria-label="전화" mask="###-####-####" />);
+    const phone = page.getByRole("textbox", { name: "전화" });
+    await userEvent.click(phone);
+    await userEvent.keyboard("0101");
+    await expect.element(phone).toHaveValue("010-1");
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(phone).toHaveValue("010");
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(phone).toHaveValue("01");
+  });
+
+  test("카드번호처럼 큰 자릿수는 digits가 정확하다", async () => {
+    const changes: Change[] = [];
+    await render(
+      <NumberFormatInput
+        aria-label="카드"
+        mask="#### #### #### ####"
+        onValueChange={(...change) => changes.push(change)}
+      />,
+    );
+    const card = page.getByRole("textbox", { name: "카드" });
+    await userEvent.click(card);
+    await userEvent.keyboard("9999888877776666");
+    await expect.element(card).toHaveValue("9999 8888 7777 6666");
+    const [value, formatted, digits] = changes.at(-1) ?? [];
+    expect(formatted).toBe("9999 8888 7777 6666");
+    expect(digits).toBe("9999888877776666");
+    expect(Number.isSafeInteger(value)).toBe(false);
+  });
+
+  test("숫자 모드 옵션은 타입으로 막는다", () => {
+    // @ts-expect-error -- 패턴 모드는 숫자 모드 옵션(prefix 등)을 받지 않는다.
+    void (<NumberFormatInput mask="###" prefix="₩" />);
+    // @ts-expect-error -- 숫자 모드 value는 숫자다. 문자열은 패턴 모드에서만 받는다.
+    void (<NumberFormatInput value="1234" />);
+    // @ts-expect-error -- type은 text로 고정이다.
+    void (<NumberFormatInput type="number" />);
+    void (<NumberFormatInput mask="###" value="012" />);
+  });
+});
+
+describe("IME 조합", () => {
+  test("한글 조합 글자는 칸에 남지 않고, 앞서 친 숫자와 넘긴 처리기는 그대로다", async () => {
+    const changes: Change[] = [];
+    const onCompositionStart = vi.fn();
+    const onInput = vi.fn();
+    await render(
+      <Controlled changes={changes} onCompositionStart={onCompositionStart} onInput={onInput} />,
+    );
+    const element = textbox().element() as HTMLInputElement;
+    await userEvent.click(textbox());
+    await userEvent.keyboard("1234");
+    const before = changes.length;
+
+    await commands.imeCompose(["ㄹ", "라"]);
+    expect(element.value).toBe("1,234");
+    await commands.imeCompose([], "라");
+    expect(element.value).toBe("1,234");
+    expect(changes).toHaveLength(before);
+
+    await userEvent.keyboard("5");
+    await expect.element(textbox()).toHaveValue("12,345");
+    expect(onCompositionStart).toHaveBeenCalled();
+    expect(onInput).toHaveBeenCalled();
+  });
+
+  test("패턴 모드에서도 조합 글자가 남지 않는다", async () => {
+    await render(<NumberFormatInput aria-label="전화" mask="###-####-####" />);
+    const phone = page.getByRole("textbox", { name: "전화" });
+    await userEvent.click(phone);
+    await userEvent.keyboard("0101");
+    await commands.imeCompose(["ㄱ", "가"], "가");
+    await expect.element(phone).toHaveValue("010-1");
+  });
+});

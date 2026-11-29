@@ -8,6 +8,12 @@ export { Field, type FieldOwnProps, type FieldProps } from "./Field/index";
 export { Input, type InputOwnProps, type InputProps } from "./Input/index";
 export { Textarea, type TextareaOwnProps, type TextareaProps } from "./Textarea/index";
 export {
+  NumberFormatInput,
+  type NumberFormatInputOwnProps,
+  type NumberFormatInputProps,
+  type NumberGroupStyle,
+} from "./NumberFormatInput/index";
+export {
   Checkbox,
   type CheckboxOwnProps,
   type CheckboxProps,
