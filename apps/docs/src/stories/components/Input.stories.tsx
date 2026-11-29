@@ -79,6 +79,33 @@ export const Types: Story = {
   ),
 };
 
+/** 숫자: spinner 없이 화살표 키로 step만큼 바꾼다. 한글을 입력해도 칸에 남지 않는다. */
+export const NumberType: Story = {
+  name: "숫자",
+  render: function NumberType(): ReactElement {
+    const [value, setValue] = useState("2");
+
+    return (
+      <div className="flex max-w-sm flex-col gap-2">
+        <Field label="인원" description="1~10명. 위·아래 화살표 키로 1명씩 바꿉니다.">
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={10}
+            step={1}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+        </Field>
+        <output className="text-label-md text-muted">
+          값: {value === "" ? "(비어 있음)" : value}
+        </output>
+      </div>
+    );
+  },
+};
+
 /** 오류 상태. 보통은 Field의 error로 정한다. */
 export const Invalid: Story = {
   name: "오류",
