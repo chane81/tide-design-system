@@ -94,9 +94,34 @@ export const IconOnlyButton: Story = {
   ),
 };
 
+// 모든 아이콘을 한 번에 검사하면 axe가 테스트 시간 제한을 넘길 수 있어 묶음마다 스토리로 나눈다.
+// Storybook이 tags를 정적으로 읽으므로 스토리를 함수로 만들지 않는다.
+const SEARCH_PART_COUNT = 4;
+
 /** MDX에 직접 넣으므로 사이드바·문서에서는 숨기고 렌더·a11y 검사에만 쓴다. */
-export const Search: Story = {
-  name: "검색",
+export const SearchPart1: Story = {
+  name: "검색 1",
   tags: ["!dev", "!autodocs"],
-  render: () => <IconSearch />,
+  render: () => <IconSearch part={{ index: 0, count: SEARCH_PART_COUNT }} />,
+};
+
+/** MDX에 직접 넣으므로 사이드바·문서에서는 숨기고 렌더·a11y 검사에만 쓴다. */
+export const SearchPart2: Story = {
+  name: "검색 2",
+  tags: ["!dev", "!autodocs"],
+  render: () => <IconSearch part={{ index: 1, count: SEARCH_PART_COUNT }} />,
+};
+
+/** MDX에 직접 넣으므로 사이드바·문서에서는 숨기고 렌더·a11y 검사에만 쓴다. */
+export const SearchPart3: Story = {
+  name: "검색 3",
+  tags: ["!dev", "!autodocs"],
+  render: () => <IconSearch part={{ index: 2, count: SEARCH_PART_COUNT }} />,
+};
+
+/** MDX에 직접 넣으므로 사이드바·문서에서는 숨기고 렌더·a11y 검사에만 쓴다. */
+export const SearchPart4: Story = {
+  name: "검색 4",
+  tags: ["!dev", "!autodocs"],
+  render: () => <IconSearch part={{ index: 3, count: SEARCH_PART_COUNT }} />,
 };
