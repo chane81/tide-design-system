@@ -22,8 +22,8 @@ interface TextState {
   /** 확정한 화면 글자 */
   readonly text: string;
   readonly digits: string;
-  /** 바깥 값이 바뀐 뒤 콜백에 보낸 `value`·`digits`. 부모가 이 중 하나를 늦게 돌려줘도 친 글자를 지킨다. */
-  readonly sent: readonly (number | string | null)[];
+  /** 콜백에 보냈지만 부모가 아직 돌려주지 않은 변경. 보낸 순서대로 둔다. */
+  readonly pending: readonly Pick<NumberTextChange, "value" | "digits">[];
   /** 마지막으로 받은 바깥 `value` */
   readonly outside: Outside;
   readonly formatterKey: string;
@@ -59,7 +59,7 @@ export function useNumberText({
     const text =
       next === null || next === undefined ? "" : formatter.format(formatter.fromValue(next));
 
-    return { text, digits: formatter.parse(text), sent: [], outside: value, formatterKey };
+    return { text, digits: formatter.parse(text), pending: [], outside: value, formatterKey };
   };
 
   const [stored, setStored] = useState<TextState>(() => fromOutside(value ?? defaultValue));
@@ -69,8 +69,15 @@ export function useNumberText({
     state = { ...state, text, digits: formatter.parse(text), formatterKey };
   }
   if (value !== undefined && !Object.is(value, state.outside)) {
-    const echoed = state.sent.some((sent) => Object.is(sent, value));
-    state = echoed ? { ...state, outside: value } : fromOutside(value);
+    // 같은 값이 여럿이면 먼저 보낸 것으로 본다. 나중 것으로 보면 뒤늦게 올 값이 친 글자를 덮는다(ADR 0043).
+    const returned = state.pending.findIndex(
+      (change) => Object.is(change.value, value) || Object.is(change.digits, value),
+    );
+    // 부모가 여러 변경을 묶으면 중간 값은 오지 않으므로 앞의 것까지 뺀다.
+    state =
+      returned === -1
+        ? fromOutside(value)
+        : { ...state, outside: value, pending: state.pending.slice(returned + 1) };
   }
   if (state !== stored) setStored(state);
 
@@ -94,7 +101,7 @@ export function useNumberText({
       ...previous,
       text,
       digits,
-      sent: [...previous.sent.slice(-50), next, digits],
+      pending: [...previous.pending.slice(-50), { value: next, digits }],
     }));
     onValueChange?.({ value: next, formattedValue: text, digits });
   };

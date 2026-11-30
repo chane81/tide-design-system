@@ -46,6 +46,51 @@ function Echo({
   );
 }
 
+type ParentValue = number | string | null;
+
+/** 버튼을 누르면 값을 `outside`로 바꾸는 부모. `held`를 주면 돌려줄 값을 쌓아 두고 테스트가 하나씩 돌려준다. */
+function ResetParent({
+  outside,
+  held,
+  store = (next) => next,
+  initial = null,
+  mask,
+}: {
+  outside: ParentValue;
+  held?: (() => void)[] | undefined;
+  store?: ((next: ParentValue, previous: ParentValue) => ParentValue) | undefined;
+  initial?: ParentValue;
+  mask?: string | undefined;
+}): ReactElement {
+  const [value, setValue] = useState(initial);
+
+  return (
+    <>
+      <NumberFormatInput
+        {...({
+          "aria-label": "금액",
+          mask,
+          value,
+          onValueChange: (change: Change) => {
+            const next = mask === undefined ? change.value : change.digits;
+            const update = () => setValue((previous) => store(next, previous));
+            if (held) held.push(update);
+            else update();
+          },
+        } as NumberFormatInputProps)}
+      />
+      <button type="button" onClick={() => setValue(outside)}>
+        바깥에서 바꾸기
+      </button>
+      <output data-testid="parent">{JSON.stringify(value)}</output>
+    </>
+  );
+}
+
+const changeOutside = () => userEvent.click(page.getByRole("button", { name: "바깥에서 바꾸기" }));
+const expectParent = (value: ParentValue) =>
+  expect.element(page.getByTestId("parent")).toHaveTextContent(JSON.stringify(value));
+
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
@@ -414,6 +459,142 @@ describe("제어·비제어", () => {
     await expect.element(textbox()).toHaveValue("1,234");
     expect(emits.map((emit) => emit.digits)).toEqual(["1", "12", "123", "1234"]);
   });
+
+  test.each([
+    { name: "5를 지우고 7을 친 뒤 초기화", keys: "5{Backspace}7", outside: null, want: "" },
+    { name: "123을 친 뒤 앞서 보낸 12", keys: "123", outside: 12, want: "12" },
+    { name: "123을 친 뒤 보낸 적 없는 99", keys: "123", outside: 99, want: "99" },
+    {
+      name: "같은 값을 두 번 보낸 뒤(1 → 12 → 1) 12",
+      keys: "12{Backspace}",
+      outside: 12,
+      want: "12",
+    },
+    { name: "1.처럼 value가 그대로인 글자를 친 뒤 초기화", keys: "1.", outside: null, want: "" },
+    { name: "1 → 1. → 1.5 뒤 1", keys: "1.5", outside: 1, want: "1" },
+    { name: "1 → 1. → 1 → 12 뒤 1", keys: "1.{Backspace}2", outside: 1, want: "1" },
+  ])("부모가 나중에 바꾼 값을 화면에 반영한다: $name", async ({ keys, outside, want }) => {
+    await render(<ResetParent outside={outside} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard(keys);
+    await changeOutside();
+    await expectParent(outside);
+    await expect.element(textbox()).toHaveValue(want);
+  });
+
+  test.each([
+    { name: "5를 지우고 7을 친 뒤 초기화", keys: "5{Backspace}7", outside: "", want: "" },
+    { name: "012를 친 뒤 앞서 보낸 01", keys: "012", outside: "01", want: "01" },
+  ])(
+    "digits를 저장하는 패턴 모드도 나중에 바꾼 값을 반영한다: $name",
+    async ({ keys, outside, want }) => {
+      await render(<ResetParent mask="#### ####" initial="" outside={outside} />);
+      await userEvent.click(textbox());
+      await userEvent.keyboard(keys);
+      await changeOutside();
+      await expectParent(outside);
+      await expect.element(textbox()).toHaveValue(want);
+    },
+  );
+
+  test.each([
+    {
+      name: "100 넘는 값을 거부한 뒤 앞서 받은 10",
+      store: (next: ParentValue, previous: ParentValue) => (Number(next) > 100 ? previous : next),
+      keys: "1001",
+      outside: 10,
+      typed: "1,001",
+      want: "10",
+    },
+    {
+      name: "100으로 자른 뒤 앞서 받은 12",
+      store: (next: ParentValue) => (Number(next) > 100 ? 100 : next),
+      keys: "123",
+      outside: 12,
+      typed: "100",
+      want: "12",
+    },
+    {
+      name: "거부하다가 512를 받은 뒤, 거부했던 5",
+      store: (next: ParentValue, previous: ParentValue) => (next === 512 ? next : previous),
+      keys: "512",
+      outside: 5,
+      typed: "512",
+      want: "5",
+    },
+  ])(
+    "값을 거부하거나 자르는 부모가 나중에 바꾼 값도 반영한다: $name",
+    async ({ store, keys, outside, typed, want }) => {
+      await render(<ResetParent store={store} outside={outside} />);
+      await userEvent.click(textbox());
+      await userEvent.keyboard(keys);
+      await expect.element(textbox()).toHaveValue(typed);
+      await changeOutside();
+      await expectParent(outside);
+      await expect.element(textbox()).toHaveValue(want);
+    },
+  );
+
+  test("중간 값을 건너뛰고 마지막 값만 돌려준 뒤에도 앞서 보낸 값을 반영한다", async () => {
+    const held: (() => void)[] = [];
+    await render(<ResetParent held={held} outside={12} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("123");
+    for (const update of held.splice(0)) update();
+    await expectParent(123);
+    await changeOutside();
+    await expectParent(12);
+    await expect.element(textbox()).toHaveValue("12");
+  });
+
+  test.each([
+    { name: "1 → 12", first: "12", returned: [1], more: "3", want: "123", parent: 123 },
+    {
+      name: "같은 값 두 번(1 → 12 → 1)",
+      first: "12{Backspace}",
+      returned: [1, 12],
+      more: "3",
+      want: "13",
+      parent: 13,
+    },
+    {
+      name: "지웠다가 같은 값(5 → null → 5)",
+      first: "5{Backspace}5",
+      returned: [5, null],
+      more: "6",
+      want: "56",
+      parent: 56,
+    },
+    {
+      name: "패턴 모드(0 → 01)",
+      mask: "#### ####",
+      first: "01",
+      returned: ["0"],
+      more: "2",
+      want: "012",
+      parent: "012",
+    },
+  ])(
+    "늦게 돌려준 값 사이에 쳐도 친 글자를 지킨다: $name",
+    async ({ mask, first, returned, more, want, parent }) => {
+      const held: (() => void)[] = [];
+      await render(<ResetParent mask={mask} held={held} outside={null} />);
+      await userEvent.click(textbox());
+      await userEvent.keyboard(first);
+      for (const value of returned) {
+        held.shift()?.();
+        await expectParent(value);
+      }
+      await userEvent.keyboard(more);
+      for (const update of held.splice(0)) {
+        update();
+        // 하나씩 따로 렌더해야 늦게 돌아온 값이 묶이지 않는다.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await expectParent(parent);
+      await expect.element(textbox()).toHaveValue(want);
+    },
+  );
 
   test("비제어 패턴 모드도 앞자리 0을 지키고 틀을 넘는 숫자는 받지 않는다", async () => {
     await render(<NumberFormatInput aria-label="금액" mask="#### ####" defaultValue="0012" />);
