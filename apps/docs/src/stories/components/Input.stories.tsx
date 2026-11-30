@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Field, Input } from "@tide-design/components";
+import { Button, Field, Input, NumberFormatInput } from "@tide-design/components";
 import { useState, type ReactElement } from "react";
 
 const sizes = ["sm", "md", "lg"] as const;
@@ -58,7 +58,7 @@ export const Sizes: Story = {
   ),
 };
 
-/** 네이티브 type을 그대로 쓴다. 날짜도 Input 모양이다. */
+/** 네이티브 type을 그대로 쓴다. 날짜도 Input 모양이다. 숫자는 NumberFormatInput이다. */
 export const Types: Story = {
   name: "type",
   render: () => (
@@ -70,7 +70,7 @@ export const Types: Story = {
         <Input type="password" autoComplete="current-password" />
       </Field>
       <Field label="인원">
-        <Input type="number" min={1} defaultValue={2} />
+        <NumberFormatInput defaultValue={2} decimalPlaces={0} />
       </Field>
       <Field label="방문 날짜">
         <Input type="date" />

@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
   Field,
+  formatNumber,
   IconButton,
   Input,
   Link as TideLink,
@@ -34,6 +35,7 @@ import {
   MenuItem,
   MenuSection,
   MenuTrigger,
+  NumberFormatInput,
   Pagination,
   PaginationEllipsis,
   PaginationItem,
@@ -128,6 +130,13 @@ export default function Page() {
       <form>
         <Field label="이메일" description="회사 메일" error="형식이 아닙니다." required>
           <Input name="email" type="email" size="sm" placeholder="tide@example.com" />
+        </Field>
+        {/* NumberFormatInput은 Field context를 읽는 client Component다. 숫자 모드와 패턴 모드를 함께 쓴다. */}
+        <Field label="금액">
+          <NumberFormatInput name="amount" defaultValue={1234567} suffix="원" />
+        </Field>
+        <Field label="휴대폰">
+          <NumberFormatInput name="phone" mask={["###-###-####", "###-####-####"]} />
         </Field>
         <Field label="메모">
           <Textarea name="memo" />
@@ -224,7 +233,8 @@ export default function Page() {
         <TableBody>
           <TableRow>
             <TableHeaderCell scope="row">기본</TableHeaderCell>
-            <TableCell>10,000원</TableCell>
+            {/* formatNumber는 "use client"가 없는 함수라 서버 컴포넌트에서 부른다. */}
+            <TableCell>{formatNumber(10000, { suffix: "원" })}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

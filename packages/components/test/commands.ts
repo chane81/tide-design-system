@@ -57,9 +57,34 @@ export const emulateReducedMotion: BrowserCommand<[reduce: boolean]> = async (co
   await context.page.emulateMedia({ reducedMotion: reduce ? "reduce" : "no-preference" });
 };
 
+/**
+ * 포커스한 칸에 IME 조합을 보낸다. `commit`을 주면 그 글자로 확정한다. Chromium CDP라 chromium instance에서만 된다.
+ * 키보드 이벤트로는 compositionstart·isComposing 입력이 생기지 않는다.
+ */
+export const imeCompose: BrowserCommand<[composing: string[], commit?: string]> = async (
+  context,
+  composing,
+  commit,
+) => {
+  if (context.provider.name !== "playwright") {
+    throw new Error(`playwright provider만 지원한다: ${context.provider.name}`);
+  }
+  const session = await context.page.context().newCDPSession(context.page);
+  for (const text of composing) {
+    await session.send("Input.imeSetComposition", {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  }
+  if (commit !== undefined) await session.send("Input.insertText", { text: commit });
+  await session.detach();
+};
+
 declare module "vitest/browser" {
   interface BrowserCommands {
     emulateReducedMotion: (reduce: boolean) => Promise<void>;
+    imeCompose: (composing: string[], commit?: string) => Promise<void>;
     mouseDownOn: (testId: string) => Promise<void>;
     mouseDownAtCorner: (testId: string) => Promise<void>;
     mouseLeavePage: () => Promise<void>;

@@ -103,6 +103,15 @@ describe("size", () => {
   });
 });
 
+describe("type", () => {
+  test("number는 타입으로 막고 나머지 이름 있는 type은 받는다", () => {
+    // @ts-expect-error 숫자는 NumberFormatInput을 쓴다.
+    const number: InputProps = { type: "number" };
+    const types: InputProps[] = [{ type: "email" }, { type: "date" }, { type: "tel" }];
+    expect([number, ...types]).toHaveLength(4);
+  });
+});
+
 describe("입력", () => {
   test("비제어: defaultValue에서 시작해 입력하면 바뀌고 onChange가 불린다", async () => {
     const onChange = vi.fn();

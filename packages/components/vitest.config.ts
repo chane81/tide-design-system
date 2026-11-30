@@ -6,6 +6,7 @@ import { maxWorkers } from "../../vitest.workers";
 
 import {
   emulateReducedMotion,
+  imeCompose,
   mouseDownAtCorner,
   mouseDownOn,
   mouseLeavePage,
@@ -29,7 +30,15 @@ export default defineConfig({
       {
         plugins: [tailwindcss()],
         // 실행 중 발견되면 Vite가 다시 최적화하며 페이지를 새로 고쳐 import가 실패한다. 그래서 처음부터 사전 번들한다.
-        optimizeDeps: { include: ["next/link.js", "react-aria", "react-stately", "react-dom"] },
+        optimizeDeps: {
+          include: [
+            "next/link.js",
+            "react-aria",
+            "react-stately",
+            "react-dom",
+            "react-number-format",
+          ],
+        },
         test: {
           name: "browser",
           include: ["src/**/*.test.tsx", "test/**/*.test.tsx"],
@@ -40,6 +49,7 @@ export default defineConfig({
             provider: playwright(),
             commands: {
               emulateReducedMotion,
+              imeCompose,
               mouseDownOn,
               mouseDownAtCorner,
               mouseLeavePage,
