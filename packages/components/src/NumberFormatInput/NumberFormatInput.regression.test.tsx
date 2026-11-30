@@ -105,7 +105,7 @@ function holdTimers(): () => number {
   };
 }
 
-async function typeAt(position: number | [number, number], keys: string): Promise<void> {
+async function typeAt(position: number | readonly [number, number], keys: string): Promise<void> {
   await userEvent.click(textbox());
   const [from, to] = typeof position === "number" ? [position, position] : position;
   input().setSelectionRange(from, to);
