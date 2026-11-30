@@ -65,10 +65,41 @@ export const Basic: Story = {
   decorators: [inAmountField],
 };
 
+// 이름이 Code로 끝나는 상수는 자동 코드로 사용법이 드러나지 않아 따로 적은 예시 코드다. 아래 render와 props·값을 맞춘다.
+const valuesCode = `import { NumberFormatInput } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [amount, setAmount] = useState<number | null>(1234000);
+  const [shown, setShown] = useState("1,234,000원");
+  const [digits, setDigits] = useState("1234000");
+
+  return (
+    <>
+      <NumberFormatInput
+        suffix="원"
+        decimalPlaces={0}
+        value={amount}
+        onValueChange={(value, formattedValue, nextDigits) => {
+          setAmount(value);
+          setShown(formattedValue);
+          setDigits(nextDigits);
+        }}
+      />
+      <p>value: {String(amount)}</p>
+      <p>formattedValue: {shown}</p>
+      <p>digits: {digits}</p>
+    </>
+  );
+}`;
+
 /** 값 세 가지: 숫자, 화면 글자, digits */
 export const Values: Story = {
   name: "값 받기",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: valuesCode, language: "tsx" } },
+  },
   render: function Values(): ReactElement {
     const [amount, setAmount] = useState<number | null>(1234000);
     const [shown, setShown] = useState("1,234,000원");
@@ -148,13 +179,13 @@ export const Locale: Story = {
   ],
   render: () => (
     <>
-      <Field label="Betrag" description='locale="de-DE"'>
+      <Field label="Betrag" description="locale: de-DE">
         <NumberFormatInput locale="de-DE" suffix=" €" defaultValue={1234567.5} />
       </Field>
-      <Field label="Montant" description='locale="fr-FR"'>
+      <Field label="Montant" description="locale: fr-FR">
         <NumberFormatInput locale="fr-FR" defaultValue={1234567.5} />
       </Field>
-      <Field label="수량" description='groupSeparator=" "'>
+      <Field label="수량" description="groupSeparator: 공백 한 칸">
         <NumberFormatInput groupSeparator=" " decimalPlaces={0} defaultValue={1234567} />
       </Field>
     </>
@@ -187,10 +218,32 @@ export const AreaCodePhone: Story = {
   ],
 };
 
+const cardNumberCode = `import { NumberFormatInput } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [change, setChange] = useState<[number | null, string]>([null, ""]);
+
+  return (
+    <>
+      <NumberFormatInput
+        mask="#### #### #### ####"
+        autoComplete="cc-number"
+        onValueChange={(value, _, digits) => setChange([value, digits])}
+      />
+      <p>value: {String(change[0])}</p>
+      <p>digits: {change[1]}</p>
+    </>
+  );
+}`;
+
 /** 카드번호: 16자리는 숫자 value가 정확하지 않아 digits를 쓴다. */
 export const CardNumber: Story = {
   name: "카드번호와 digits",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: cardNumberCode, language: "tsx" } },
+  },
   render: function CardNumber(): ReactElement {
     const [change, setChange] = useState<[number | null, string]>([null, ""]);
 
@@ -214,10 +267,26 @@ export const CardNumber: Story = {
   },
 };
 
+const displayOnlyCode = `import { formatNumber } from "@tide-design/components";
+
+export function Example() {
+  return (
+    <ul>
+      <li>{formatNumber(1234000, { suffix: "원" })}</li>
+      <li>{formatNumber("01012345678", { mask: "###-####-####" })}</li>
+      <li>{formatNumber(123456789, { groupStyle: "wan", suffix: "원" })}</li>
+      <li>{formatNumber("0311234567", { mask: "###-###-####" })}</li>
+    </ul>
+  );
+}`;
+
 /** 표시 전용: formatNumber는 같은 옵션으로 같은 글자를 만든다. */
 export const DisplayOnly: Story = {
   name: "표시 전용(formatNumber)",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: displayOnlyCode, language: "tsx" } },
+  },
   render: () => (
     <Table aria-label="주문">
       <TableHead>

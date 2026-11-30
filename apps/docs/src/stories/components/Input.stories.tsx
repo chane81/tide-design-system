@@ -112,10 +112,27 @@ export const ReadOnly: Story = {
   decorators: [inEmailField],
 };
 
+// 자동 코드로 사용법이 드러나지 않아 따로 적는다. 아래 render와 props·값을 맞춘다.
+const controlledCode = `import { Field, Input } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [value, setValue] = useState("");
+
+  return (
+    <Field label="닉네임" description={\`\${value.length}/12자\`}>
+      <Input maxLength={12} value={value} onChange={(event) => setValue(event.target.value)} />
+    </Field>
+  );
+}`;
+
 /** 제어 입력: value와 onChange로 앱이 값을 정한다. */
 export const Controlled: Story = {
   name: "제어 입력",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: controlledCode, language: "tsx" } },
+  },
   render: function Controlled(): ReactElement {
     const [value, setValue] = useState("");
 
