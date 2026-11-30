@@ -64,6 +64,12 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 <Canvas of={NumberFormatInputStories.Phone} />
 
+### 앞자리 0을 지키는 digits
+
+값을 앱 상태로 둘 때는 받은 `digits`를 문자열 그대로 `value`에 다시 넘깁니다. 번호를 고쳐도 앞자리 0이 남습니다.
+
+<Canvas of={NumberFormatInputStories.LeadingZero} />
+
 ### 지역번호도 받는 전화번호
 
 `mask`를 배열로 주면 입력한 자릿수를 담는 가장 짧은 틀을 고릅니다. 10자리까지는 첫 번째 틀(`031-123-4567`), 11자리째부터 두 번째 틀(`010-1234-5678`)이라 이때 하이픈 위치가 옮겨집니다.

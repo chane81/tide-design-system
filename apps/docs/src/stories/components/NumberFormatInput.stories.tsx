@@ -218,6 +218,54 @@ export const AreaCodePhone: Story = {
   ],
 };
 
+const leadingZeroCode = `import { NumberFormatInput } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [phone, setPhone] = useState("01012345678");
+
+  return (
+    <>
+      <NumberFormatInput
+        mask="###-####-####"
+        autoComplete="tel-national"
+        value={phone}
+        onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
+      />
+      <p>digits: {phone}</p>
+    </>
+  );
+}`;
+
+/** 제어 값: 받은 digits를 문자열 그대로 value에 넘기면 앞자리 0이 남는다. */
+export const LeadingZero: Story = {
+  name: "앞자리 0을 지키는 digits",
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: leadingZeroCode, language: "tsx" } },
+  },
+  render: function LeadingZero(): ReactElement {
+    const [phone, setPhone] = useState("01012345678");
+
+    return (
+      <div className="flex max-w-sm flex-col gap-2">
+        <Field label="휴대폰 번호" description="문자열 digits를 value에 넘겨 앞자리 0이 남는다">
+          <NumberFormatInput
+            mask="###-####-####"
+            autoComplete="tel-national"
+            value={phone}
+            onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
+          />
+        </Field>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-body-sm">
+          <dt>digits</dt>
+          <dd>{phone}</dd>
+        </dl>
+      </div>
+    );
+  },
+};
+
 const cardNumberCode = `import { NumberFormatInput } from "@tide-design/components";
 import { useState } from "react";
 
