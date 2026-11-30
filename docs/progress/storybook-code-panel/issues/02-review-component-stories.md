@@ -66,6 +66,7 @@ export const Controlled: Story = {
 - 모든 스토리의 Code 탭과 Docs의 "Show code"가 같은지 본다. 따로 적은 코드는 적은 그대로 나오는지 보고, Storybook 빌드본에서도 하나 이상 확인한다.
 - 고치기 전과 화면을 픽셀로 비교하고, 달라진 것은 직접 보고 이유를 적는다.
 - typecheck는 문자열을 검사하지 못한다. 따로 적은 코드를 모두 커밋하지 않는 임시 `.tsx`로 `apps/docs/src` 아래에 옮겨 `pnpm --filter @tide-design/docs typecheck`를 돌리고 지운다. 이름이 필요한 요소는 그 코드를 브라우저에서 렌더해 접근 가능한 이름도 확인한다.
+- 빌드본과 dev의 자동 코드를 비교해 Component 이름까지 같은지 본다. 빌드할 때만 이름이 바뀔 수 있어 dev만 보면 놓친다([티켓 11](11-keep-component-names.md)).
 - 문서의 a11y 검사와 play 테스트를 통과한다. 확인하지 못한 것은 "확인 못 함"으로 적는다.
 
 ### 묶음 작업 규칙
@@ -127,3 +128,7 @@ export const Controlled: Story = {
   - Combobox 제어와 NumberFormatInput 값 받기·앞자리 0을 지키는 digits·카드번호와 digits의 코드에 render와 같은 label의 Field를 넣었다. 앞자리 0 예시의 description은 코드로 알 수 있어 뺐다. Input 제어 입력과 Combobox 폼에는 이미 Field가 있고, 표시 전용에는 입력 칸이 없다. render와 자동 코드는 바꾸지 않았다.
   - 확인(Chromium, 빌드본): 따로 적은 7개 모두 Code 탭과 "Show code"에 적은 그대로 나온다. 화면에 나온 코드를 임시 `.tsx`로 옮겨 strict 타입 검사를 통과했다. 같은 파일을 렌더하니 입력 칸이 있는 6개에서 접근 가능한 이름이 모두 label과 같았다. 임시 파일은 지웠다.
   - 확인 못 함: 실제 스크린리더, Chromium 밖의 브라우저.
+- 2026-11-30 사용자 결정: 빌드본에서도 Component 이름을 지킨다 (에이전트)
+  - 원인: 자동 코드는 `displayName`과 docgen 정보가 없으면 함수 이름을 쓴다. 빌드할 때 이 이름이 압축되어 아이콘과 `ComboboxItem`·`ComboboxSection`·`SelectItem` 등이 `<yq />`, `<U>`처럼 나왔다.
+  - 결정: 문서 앱 빌드에 `keepNames`를 켠다. 설정과 결과는 [티켓 11](11-keep-component-names.md)에 있다. 「확인」에 빌드본과 dev의 이름 비교를 더했다.
+  - 시범에서 놓친 이유: 빌드본에서는 Code 탭과 "Show code"가 같은지만 봤는데, 둘 다 같은 자동 코드라 이름이 함께 깨졌다. 빌드본과 dev의 코드는 서로 비교하지 않았다. 그래서 시범의 Combobox 자동 코드 예시 6개가 깨진 채 머지됐다. Input과 NumberFormatInput 예시에는 깨진 이름이 없었다.
