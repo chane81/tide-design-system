@@ -1,5 +1,13 @@
 # @tide-tds/docs
 
+## 0.11.7
+
+### 수정 (patch)
+
+- [#119](https://github.com/chane81/tide-design-system/pull/119) [`5194c10`](https://github.com/chane81/tide-design-system/commit/5194c10f361e03d7335aa8dd2f7b2e7c124ef6f5) [@chane81](https://github.com/chane81) - NumberFormatInput 문서와 예시 코드를 `onValueChange`가 객체 하나를 받는 형태로 고쳤습니다.
+
+- [#117](https://github.com/chane81/tide-design-system/pull/117) [`cbcad4f`](https://github.com/chane81/tide-design-system/commit/cbcad4f786cbb2e928d6275124a4b069ca9d1bac) [@chane81](https://github.com/chane81) - Input·Combobox·NumberFormatInput 문서에서 상태나 함수 호출을 보여 주는 예시는 복사해서 쓸 수 있는 코드로 보입니다. NumberFormatInput에 앞자리 0을 지키는 `digits` 예시를 더했습니다.
+
 ## 0.11.6
 
 ### 수정 (patch)
