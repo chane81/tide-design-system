@@ -1,5 +1,15 @@
 # @tide-tds/docs
 
+## 0.11.8
+
+### 수정 (patch)
+
+- [#124](https://github.com/chane81/tide-design-system/pull/124) [`0e72fc2`](https://github.com/chane81/tide-design-system/commit/0e72fc2f2fc6b820264cde788fb2707a02d203e9) [@chane81](https://github.com/chane81) - `NumberFormatInput` 문서에 점·구분자·조합 입력 동작과 `fixedDecimalPlaces`가 치는 중에 0을 채운다는 설명을 고쳐 적었습니다.
+
+- [#121](https://github.com/chane81/tide-design-system/pull/121) [`6042858`](https://github.com/chane81/tide-design-system/commit/6042858a503b8931b2f269b979112265a4e03b63) [@chane81](https://github.com/chane81) - Checkbox·Radio·Switch 문서의 예시 코드에 바깥 배치용 요소와 예시 주제가 아닌 Field가 나오지 않습니다. props 예시는 Controls를 바꾸면 코드도 바뀌고, 상태를 쓰는 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#123](https://github.com/chane81/tide-design-system/pull/123) [`b19fd87`](https://github.com/chane81/tide-design-system/commit/b19fd876207f4017135ac0b39c8f59c1c9157773) [@chane81](https://github.com/chane81) - 배포한 문서의 예시 코드에서 아이콘과 `ComboboxItem`·`SelectItem` 같은 Component 이름이 `<yq />`, `<U>`처럼 깨지던 것을 고쳤습니다.
+
 ## 0.11.7
 
 ### 수정 (patch)
