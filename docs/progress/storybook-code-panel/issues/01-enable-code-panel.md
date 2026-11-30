@@ -21,3 +21,6 @@ Type: task
     - args를 쓰는 스토리(기본·만 단위): `meta.render`의 Field 래퍼까지 포함한 JSX가 나온다. Controls에서 `suffix`를 바꾸면 코드도 바뀐다.
     - args를 쓰지 않는 render 스토리(휴대폰 등): JSX만이 아니라 `name`·`parameters`·`render`가 든 스토리 객체 전체가 나온다. import는 나오지 않는다.
     - Docs 페이지: "Show code"는 처음에 접혀 있고, 누르면 Code 탭과 같은 코드가 나온다. props 표는 켜기 전과 같다.
+- 2026-11-30 예시 코드 표시 방법 시험(사용자 결정으로 둘 다 쓰지 않음)
+  - `docs.source.transform`: 10.6.6에서 render 스토리의 Code 탭에는 적용되지 않고(Docs에만 적용), args 스토리는 Docs에 두 번 적용된다. decorator에서 `emitTransformCode`를 부르면 Code 탭에도 적용됐지만 채택하지 않았다. 빌드본의 원문은 압축되지 않아 dev와 같은 코드가 나왔다.
+  - `docs.source.code`에 스토리마다 직접 적기: 시험한 Combobox에서는 Code 탭과 Docs에 적은 그대로 나왔지만 채택하지 않았다. 자동 코드에서 감싸는 요소를 빼는 방법으로 정했다([티켓 02](02-review-component-stories.md)).
