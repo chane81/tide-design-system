@@ -46,3 +46,8 @@ Blocked by: 02
   - 새 Storybook 옵션은 쓰지 않았다. `source.type`·`source.code`·`source.language`·`controls.disable`은 시범과 같고, 자동 코드가 함수를 `() => {}`로 바꾸는 것은 설치본 10.6.6의 코드에서 확인했다.
   - 세 파일에는 play 테스트가 없다. a11y 설정은 바꾸지 않았다. 원래 검사를 끈 Switch Don't(label 없이 둔다)만 그대로 꺼져 있다.
   - 확인 못 함: dark Theme와 hover·포커스 상태의 픽셀, 실제 스크린리더, Chromium 밖의 브라우저, 복사한 코드를 별도 앱에서 실행하기.
+- 2026-11-30 빌드본의 Component 이름 확인 (에이전트)
+  - 최신 main(`cead1c9`)으로 rebase했다. 충돌은 없었고, 이 티켓의 스토리와 티켓 02, 문서 앱 공용 설정은 main에서 바뀌지 않았다.
+  - `keepNames` 없이 33개(자동 코드 30개, 따로 적은 코드 3개)를 확인했다. 빌드본과 dev의 Code 탭, "Show code"까지 네 코드가 33개 모두 글자까지 같다. 깨진 이름이 없어서 고치기 전 main의 빌드본은 만들지 않았다.
+  - 대조: 같은 빌드본에서 Combobox의 자동 코드 6개는 이름이 깨졌다(`ComboboxItem` → `U`, `ComboboxSection` → `br`, `SelectItem` → `en`). dev에서는 정상이다. 이 티켓은 Combobox를 바꾸지 않았다.
+  - 확인 못 함: `keepNames`를 넣은 빌드본. 선택 컨트롤의 이름이 깨지지 않은 이유는 찾지 않았으므로, 다음 빌드에서도 깨지지 않는다고 보장할 수 없다. dev 확인은 처음 두 번 대기 시간이 지나 멈췄고 세 번째에 끝까지 됐다. 멈춘 원인은 찾지 못했다.
