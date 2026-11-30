@@ -13,7 +13,7 @@
 - **Maskito에서 값이 틀리거나 달라지는 것:**
   - 선택 범위에 기존 점이 없을 때 점을 누르면 `[12].34`가 `.34`가 된다. 플러그인을 더하면 일반 키 입력에서는 막을 수 있었다.
   - 취소할 수 없는 입력으로 점이 들어오면 `1|2.34`가 `1.2`가 된다. 플러그인을 더해도 막지 못했다.
-  - 조합 입력은 끝날 때까지 처리를 미룬다. 한글 조합 중에는 `formattedValue`에 한글이 섞여 콜백에 온다.
+  - 조합 입력은 끝날 때까지 처리를 미룬다. 그동안 정리되지 않은 화면 글자를 비교용 adapter가 그대로 콜백으로 보냈다. 한글 조합에서는 `formattedValue`에 한글이 섞였다. fixed에서 숫자를 조합으로 보낼 때는 `digits`와 `formattedValue`가 모두 `3..00`, `3.100`, `3.140`을 거쳤다.
 - **새로 찾은 지금 Tide의 문제:** 숫자를 조합으로 보내는 키보드를 흉내 내면 Tide도 틀린다. `fixedDecimalPlaces`에서 `3.14`는 `3.00`, `1|234`에 친 `9`는 `12,349`가 된다. 한글 조합을 막는 hook을 Maskito에 붙여도 똑같이 틀린다. 라이브러리를 바꾸는 것만으로는 해결되지 않는다.
 - **시험한 후보 중 모든 조건을 통과하고 숫자와 패턴을 모두 다루는 것은 없다.** 시험하지 않은 조건도 있으므로 어떤 후보도 안전하다고 보지 않는다.
 
@@ -116,7 +116,7 @@ Maska는 패턴만 다룬다. 규칙·지연·순서 시험은 통과했지만, 
 ## 4. 비교 방법
 
 - **환경:** React 19.3.1(production 빌드), Vite 8.3.6, Playwright 1.65.0의 Chromium·Firefox·WebKit. StrictMode는 development React로 따로 빌드하고, effect가 두 번 실행되는지도 확인했다.
-- **설치:** 새 폴더에 정확한 버전을 적고 `npm install --ignore-scripts --before=2026-11-29T00:00:00Z`로 설치했다. 모두 배포된 지 하루가 넘은 버전이다. 받은 패키지의 CLI나 예제 스크립트는 실행하지 않았다(빌드는 Vite API, 브라우저는 Playwright API로 했다). `package-lock.json`의 SHA-256은 `88015b1918670e17a79ad7abd425dca117b0e2bbd21b5412eaa12a1b0cc6dabb`다.
+- **설치:** 새 폴더에 정확한 버전을 적고 `npm install --ignore-scripts --legacy-peer-deps --before=2026-11-29T00:00:00Z`로 설치했다(peer 범위 충돌은 검사하지 않음). 모두 배포된 지 하루가 넘은 버전이다. 받은 패키지의 CLI나 예제 스크립트는 실행하지 않았다(빌드는 Vite API, 브라우저는 Playwright API로 했다). `package-lock.json`의 SHA-256은 `88015b1918670e17a79ad7abd425dca117b0e2bbd21b5412eaa12a1b0cc6dabb`다.
 - **기준:** 수정하지 않은 npm 5.4.5를 쓴다(ES 파일 SHA-256 앞 16자리 `5ea447943fc8a524`, 앞선 재현의 수정 전 파일과 앞 20자리 같음). `Tide`는 main의 `NumberFormatInput` 원본, `RNF`는 라이브러리만 쓴 것이다.
 - **연결 코드:** 같은 props를 받고 공식 문서의 제어 방식을 따랐다. Maskito는 `useMaskito`와 `onInput`, rifm은 `useRifm`·`createNumberFormatter`, IMask는 `IMaskInput`·`unmask`·`onAccept`, RCIF는 문자열 `value`를 썼다. Maska는 공식 React 연결이 없어 `MaskInput`을 effect에서 붙였다. Maskito와 IMask 사용법은 context7에서 확인했다. Maskito 5.6.1 문서는 없어 context7이 준 최신 문서와 설치한 소스를 함께 봤다. 나머지는 README나 소스로 확인했다.
 - **연결 코드를 고친 뒤 다시 실행한 것:** RCIF의 문자열 상태, IMask의 `max` 제한·실행 취소 콜백·`mapToRadix`, rifm의 `-` 순서를 고쳤다. 이 문제로 생긴 실패는 결과에서 뺐다. 남은 IMask·RCIF의 소수 편집 오류는 비제어에서도 똑같이 나왔다.
@@ -219,9 +219,10 @@ CDP `Input.imeSetComposition`과 `insertText`로 조합을 흉내 냈다. 한글
 | 마지막 화면 값 틀림/시도   | 2/8  | 3/6 | 0/8     | 2/8          | 4/8  | 0/8   | 2/6  | 1/2   |
 | 조합 중 콜백에 한글이 섞임 | 0    | 0   | 3개     | 0            | 0    | 0     | 0    | 0     |
 
-- **Tide와 Maskito+차단:** fixed에서 한 글자씩 조합으로 보낸 `3.14`가 `3.00`이 되고, `1|234`의 커서에 조합으로 보낸 `9`가 끝에 들어가 `12,349`가 된다. 조합 중 hook이 `input.value`를 되돌리면서 커서도 끝으로 가는 것으로 보인다(소스를 본 추정이다).
+- **Tide와 Maskito+차단:** fixed에서 한 글자씩 조합으로 보낸 `3.14`가 `3.00`이 되고, `1|234`의 커서에 조합으로 보낸 `9`가 끝에 들어가 `12,349`가 된다. 조합 중 hook이 `input.value`만 되돌리면 브라우저가 커서를 끝으로 옮긴다. 확정된 글자는 그 자리에 들어간다. 라이브러리 없이도 재현했고, 선택 위치까지 되돌리면 `19234`로 맞았다(시제품 작업에서 확인, Chromium CDP).
 - **RNF·rifm·RCIF·Maska:** 조합으로 온 숫자가 두 번 들어가는 조건이 있다(예: `1234` → `12,341,234`).
-- **Maskito:** 여덟 조건의 마지막 값은 맞다. 하지만 한글 세 조건에서는 조합 중 `formattedValue`에 한글이 섞인다. `digits`에는 한글이 없다. 공식 조합 플러그인(`maskitoStrictCompositionPlugin`)은 시험하지 않았다. **지금 hook을 그대로 옮기면 안 되고, 한글을 막으면서 숫자 조합과 커서를 지키는 처리가 필요하다.**
+- **Maskito:** 여덟 조건의 마지막 값은 맞다. **하지만 조합 중에 틀린 값이 콜백으로 갔다.** 처음에는 한글 세 조건의 `formattedValue`만 적었는데, 저장된 콜백 전체를 다시 보니 숫자 조합에도 문제가 있었다. fixed의 `3.14`는 `digits`와 `formattedValue`가 모두 `3..00`, `3.100`, `3.140`을 거쳤다. fixed가 아닌 숫자와 패턴에서도 구분자가 아직 없는 `formattedValue`(`1234`, `01012345678`)가 왔다. 한글 조합의 `digits`에는 한글이 없었다. 원인은 두 가지다. Maskito는 조합 입력을 `compositionend`까지 처리하지 않아 React 없이도 화면에 `3..00`이 나타난다. 비교용 adapter는 이 중간 화면을 `onInput`마다 콜백으로 보냈다. 공식 조합 플러그인(`maskitoStrictCompositionPlugin`, 5.6.1에 있음)은 조합 중간 값마다 마스크를 적용한다. React 없이 플러그인을 더하면 값이 바뀌며 조합이 끊겨 `3.14`가 `33.11`이 됐다(시제품 작업에서 확인, Chromium CDP). **지금 hook을 그대로 옮기면 안 되고, 한글을 막으면서 숫자 조합과 커서를 지키는 처리가 필요하다.**
+- 위 표의 「한글이 섞임」은 한글만 센 값이다. 구분자가 없는 글자나 `3..00` 같은 값은 포함하지 않는다.
 - 실제 Android 키보드가 이 순서로 이벤트를 보내는지는 확인하지 않았다.
 
 ### 5.5 StrictMode
