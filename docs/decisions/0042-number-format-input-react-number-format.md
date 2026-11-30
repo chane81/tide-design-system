@@ -1,5 +1,7 @@
 # 숫자 포맷 입력은 react-number-format을 감싼 `NumberFormatInput` 하나로 둔다
 
+> **ADR 0043으로 일부 대체됨(2026-11-30)**: [NumberFormatInput의 입력 처리를 Maskito로 바꾼다](0043-number-format-input-maskito.md). 입력 처리에 react-number-format을 쓰는 결정, 조합 처리(`useNumberCompositionGuard`), 「`fixedDecimalPlaces`는 blur 때 채운다」는 더 이상 맞지 않다. 공개 Component 하나, 공개 prop 이름, 콜백 형태, `formatNumber`는 그대로다.
+
 근거 원칙: ① 접근성이 미려함보다 우선한다, ③ 단순함이 유연함보다 우선한다
 
 칠 때 바로 천 단위 구분자를 넣고 prefix·suffix·소수 자릿수·패턴 틀(전화·카드번호)을 다루는 입력을 Tide에 둔다. caret 위치, 구분자 건너뛰는 삭제, 붙여넣기, 제어 값 동기화를 직접 만들면 브라우저별 버그를 혼자 감당해야 한다([리서치](../research/number-format-input.md) 3.4). 그래서 [ADR 0004](0004-react-aria-hooks-own-markup.md)의 「외부 컴포넌트 라이브러리는 쓰지 않는 것이 기본」의 예외로 `react-number-format`을 들인다(사용자 승인 2026-11-30).

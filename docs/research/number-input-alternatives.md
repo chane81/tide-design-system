@@ -17,6 +17,8 @@
 - **새로 찾은 지금 Tide의 문제:** 숫자를 조합으로 보내는 키보드를 흉내 내면 Tide도 틀린다. `fixedDecimalPlaces`에서 `3.14`는 `3.00`, `1|234`에 친 `9`는 `12,349`가 된다. 한글 조합을 막는 hook을 Maskito에 붙여도 똑같이 틀린다. 라이브러리를 바꾸는 것만으로는 해결되지 않는다.
 - **시험한 후보 중 모든 조건을 통과하고 숫자와 패턴을 모두 다루는 것은 없다.** 시험하지 않은 조건도 있으므로 어떤 후보도 안전하다고 보지 않는다.
 
+> **후속(2026-11-30):** Maskito 시제품을 지금 구현과 같은 조건에서 비교한 뒤 교체하기로 했다(실제 휴대폰 확인 없이, 사용자 결정). [ADR 0043](../decisions/0043-number-format-input-maskito.md)과 [티켓 20](../progress/number-input/issues/20-number-format-input-maskito.md)을 본다. 아래 권고는 조사 당시의 것이다.
+
 [앞선 리서치](number-format-input.md)와 [ADR 0042](../decisions/0042-number-format-input-react-number-format.md)는 라이브러리를 고를 때 값이 틀리는 순서를 시험하지 않았다. 이 문서는 그 결론을 전제로 하지 않고 다시 비교했다. 앞선 리서치와 ADR은 고치지 않았다.
 
 ## 2. 후보
