@@ -45,12 +45,20 @@ const styles = {
   },
 } as const;
 
-export function IconSearch(): ReactElement {
+export interface IconSearchProps {
+  /** 전체 아이콘을 `count`개로 나눈 묶음 중 `index`번째(0부터)만 보여 준다. 없으면 모두 보여 준다. */
+  part?: { index: number; count: number };
+}
+
+export function IconSearch({ part }: IconSearchProps): ReactElement {
   const inputId = useId();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const results = searchIcons(iconIndex, deferredQuery);
+  const entries = part
+    ? iconIndex.filter((_, position) => position % part.count === part.index)
+    : iconIndex;
+  const results = searchIcons(entries, deferredQuery);
 
   async function copy(name: string): Promise<void> {
     const statement = importStatement(name);
