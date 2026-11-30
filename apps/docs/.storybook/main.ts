@@ -58,6 +58,8 @@ const config: StorybookConfig = {
             }
             defaultHandler(warning);
           },
+          // 자동 예시 코드가 함수 이름을 Component 이름으로 쓰므로 압축할 때도 이름을 지킨다.
+          output: { keepNames: true },
         },
       },
     } satisfies UserConfig),
