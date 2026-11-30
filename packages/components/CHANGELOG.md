@@ -1,5 +1,19 @@
 # @tide-tds/components
 
+## 0.21.0
+
+### 호환되지 않는 변경 (minor)
+
+- [#114](https://github.com/chane81/tide-design-system/pull/114) [`1413629`](https://github.com/chane81/tide-design-system/commit/141362951e8b556d36142bcd515d0e7a5190ebad) [@chane81](https://github.com/chane81) - **깨지는 변경:** `Input`의 `type`에서 `"number"`를 뺐습니다. `<Input type="number">`는 타입 오류입니다. 숫자는 `NumberFormatInput`을 씁니다. `type`은 이제 이름 있는 네이티브 type(`text`, `email`, `date` 등)만 받고, 임의 문자열은 받지 않습니다.
+
+- [#114](https://github.com/chane81/tide-design-system/pull/114) [`7fb919a`](https://github.com/chane81/tide-design-system/commit/7fb919ad8f56071bbc39cd8ec9d5bec3ebf22ed0) [@chane81](https://github.com/chane81) - 숫자 입력 Component `NumberFormatInput`을 추가했습니다. 칠 때 바로 천 단위 구분자를 넣고, `prefix`·`suffix`·소수 자릿수·음수, 만 단위 묶음(`groupStyle="wan"`), locale 구분자를 고를 수 있습니다. `mask`를 주면 전화번호·카드번호 같은 틀에 숫자를 채우고, 배열로 주면 자릿수에 맞는 틀을 고릅니다. 값은 `onValueChange(value, formattedValue, digits)`로 받습니다. 한글 IME 조합 글자는 칸에 남지 않습니다. 같은 옵션으로 글자만 만드는 `formatNumber`도 추가했습니다. 새 의존성 `react-number-format`이 들어갑니다.
+
+### 기능 추가와 수정 (patch)
+
+- 의존성 업데이트 []:
+  - @tide-design/foundation@0.21.0
+  - @tide-design/icons@0.21.0
+
 ## 0.20.0
 
 ### 호환되지 않는 변경 (minor)
