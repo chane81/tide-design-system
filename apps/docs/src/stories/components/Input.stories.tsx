@@ -2,15 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Field, Input, NumberFormatInput } from "@tide-design/components";
 import { useState, type ReactElement } from "react";
 
+import { inField } from "../../libs/inField";
+
 const sizes = ["sm", "md", "lg"] as const;
 
 const meta = {
   title: "Component/Input",
   component: Input,
-  args: {
-    size: "md",
-    placeholder: "tide@example.com",
-  },
   // react-docgen이 `Extract<...>` 별칭을 풀지 못한다. 선택지와 타입을 직접 적는다.
   argTypes: {
     size: {
@@ -24,45 +22,59 @@ const meta = {
     required: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     type: { control: "text", table: { defaultValue: { summary: '"text"' } } },
   },
-  // 모든 예시는 Field 안에 둔다. label이 없는 입력창은 이름이 없다.
-  render: (args) => (
-    <div className="max-w-sm">
-      <Field label="이메일">
-        <Input {...args} />
-      </Field>
-    </div>
-  ),
 } satisfies Meta<typeof Input>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// 감싸는 요소는 예시 코드에 나오지 않게 decorator에 둔다. 상태가 없는 비교 예시는 렌더된 JSX를 보인다(source.type "dynamic").
+// label이 없는 입력창은 이름이 없으므로 예시는 Field로 감싼다.
+const inEmailField = inField("max-w-sm", { label: "이메일" });
+
 /** 기본: md(40px) */
 export const Basic: Story = {
   name: "기본",
+  args: { placeholder: "tide@example.com" },
+  decorators: [inEmailField],
 };
 
 /** size 3개. 같은 size의 Button과 높이가 같다. */
 export const Sizes: Story = {
   name: "size",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex flex-col gap-3">
+        <Story />
+      </div>
+    ),
+  ],
   render: () => (
-    <div className="flex flex-col gap-3">
+    <>
       {sizes.map((size) => (
         <div key={size} className="flex items-center gap-2">
           <Input size={size} aria-label={`${size} 검색`} placeholder={`${size} 검색`} />
           <Button size={size}>검색</Button>
         </div>
       ))}
-    </div>
+    </>
   ),
 };
 
 /** 네이티브 type을 그대로 쓴다. 날짜도 Input 모양이다. 숫자는 NumberFormatInput이다. */
 export const Types: Story = {
   name: "type",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-4">
+        <Story />
+      </div>
+    ),
+  ],
   render: () => (
-    <div className="flex max-w-sm flex-col gap-4">
+    <>
       <Field label="이메일">
         <Input type="email" autoComplete="email" />
       </Field>
@@ -75,7 +87,7 @@ export const Types: Story = {
       <Field label="방문 날짜">
         <Input type="date" />
       </Field>
-    </div>
+    </>
   ),
 };
 
@@ -83,23 +95,27 @@ export const Types: Story = {
 export const Invalid: Story = {
   name: "오류",
   args: { invalid: true, defaultValue: "tide.example.com" },
+  decorators: [inEmailField],
 };
 
 /** 비활성 */
 export const Disabled: Story = {
   name: "비활성",
   args: { disabled: true, defaultValue: "tide@example.com" },
+  decorators: [inEmailField],
 };
 
 /** 읽기 전용: 포커스와 복사는 되고 값은 바꿀 수 없다. */
 export const ReadOnly: Story = {
   name: "읽기 전용",
   args: { readOnly: true, defaultValue: "tide@example.com" },
+  decorators: [inEmailField],
 };
 
 /** 제어 입력: value와 onChange로 앱이 값을 정한다. */
 export const Controlled: Story = {
   name: "제어 입력",
+  parameters: { controls: { disable: true } },
   render: function Controlled(): ReactElement {
     const [value, setValue] = useState("");
 
@@ -116,14 +132,8 @@ export const Controlled: Story = {
 /** Do: 날짜는 type="date"로 받는다. */
 export const DoDateType: Story = {
   name: 'Do: 날짜는 type="date"로 받는다',
-  args: { type: "date", placeholder: undefined },
-  render: (args) => (
-    <div className="max-w-sm">
-      <Field label="생일">
-        <Input {...args} />
-      </Field>
-    </div>
-  ),
+  args: { type: "date" },
+  decorators: [inField("max-w-sm", { label: "생일" })],
 };
 
 /** Don't: label 없이 둔다. 스크린리더가 무엇을 입력할지 알 수 없다. */
@@ -131,5 +141,5 @@ export const DontNoLabel: Story = {
   name: "Don't: label 없이 둔다",
   // 의도적으로 이름이 없는 입력창이라 a11y 검사를 끈다.
   parameters: { a11y: { test: "off" } },
-  render: () => <Input placeholder="생일" />,
+  args: { placeholder: "생일" },
 };

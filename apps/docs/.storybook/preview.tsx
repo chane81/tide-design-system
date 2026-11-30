@@ -106,6 +106,8 @@ const preview: Preview = {
     docs: {
       components: { a: DocsAnchor },
       container: ThemedDocsContainer,
+      // Storybook 10.6은 이 값을 켜야 스토리 패널에 Code 탭이 나온다.
+      codePanel: true,
     },
     // 의도적으로 잘못된 Don't story만 story parameters에서 `a11y: { test: "off" }`로 끈다.
     a11y: {
