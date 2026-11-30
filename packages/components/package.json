@@ -49,6 +49,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@maskito/core": "catalog:",
+    "@maskito/kit": "catalog:",
+    "@maskito/react": "catalog:",
     "@tide-design/foundation": "workspace:*",
     "@tide-design/icons": "workspace:*",
     "clsx": "catalog:",

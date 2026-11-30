@@ -41,6 +41,9 @@ const config: StorybookConfig = {
       optimizeDeps: {
         include: [
           "@tide-design/icons",
+          "@tide-design/components > @maskito/core",
+          "@tide-design/components > @maskito/kit",
+          "@tide-design/components > @maskito/react",
           "@tide-design/components > react-aria",
           "@tide-design/components > react-stately",
         ],

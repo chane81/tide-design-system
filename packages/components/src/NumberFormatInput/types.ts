@@ -1,6 +1,4 @@
-import type { NumberFormatBaseProps } from "react-number-format";
-
-import type { InputProps } from "../Input/Input";
+import type { MaskitoOptions } from "@maskito/core";
 
 /** 숫자를 몇 자리씩 묶는지. `thousand` 1,234,567 · `wan` 123,4567(만 단위) · `none` 묶지 않음. */
 export type NumberGroupStyle = "thousand" | "wan" | "none";
@@ -13,7 +11,10 @@ export interface NumericFormatOptions {
   suffix?: string;
   /** 소수 최대 자릿수. `0`이면 소수점을 받지 않는다. 기본값은 제한 없음. */
   decimalPlaces?: number;
-  /** `decimalPlaces`만큼 소수 자리를 늘 채운다(`1` → `1.00`). 입력 칸은 blur 때 채운다. 기본값 `false`. */
+  /**
+   * `decimalPlaces`만큼 소수 자리를 늘 채운다(`1` → `1.00`). 입력 칸은 치는 중에도 채우고,
+   * 채운 소수 자리에 치면 그 자리를 덮어쓴다. 기본값 `false`.
+   */
   fixedDecimalPlaces?: boolean;
   /** 음수(`-`)를 받는다. 기본값 `false`. */
   allowNegative?: boolean;
@@ -44,8 +45,18 @@ export type NumberFormatOptions =
   | (NumericFormatOptions & { mask?: undefined })
   | (MaskFormatOptions & WithoutNumericOptions);
 
-/** 모드별 내부 Component가 받는 props. 포맷 함수는 각 모드가 정한다. */
-export type ModeInputProps = Omit<
-  NumberFormatBaseProps<InputProps>,
-  "format" | "removeFormatting" | "getCaretBoundary" | "isValidInputCharacter" | "isCharacterSame"
->;
+/** 입력 칸 한 모드의 포맷 규칙. 숫자 모드와 패턴 모드가 같은 모양으로 만든다. */
+export interface NumberFormatter {
+  /** Maskito 설정. 숫자 모드의 preprocessor는 상태를 가져 입력 칸마다 새로 만들어야 한다. */
+  readonly maskOptions: MaskitoOptions;
+  /** `digits` 형태의 문자열(소수점 `.`)을 화면 글자로 바꾼다. */
+  readonly format: (digits: string) => string;
+  /** 화면 글자를 `digits`로 바꾼다. */
+  readonly parse: (text: string) => string;
+  /** `digits`를 콜백의 `value`로 바꾼다. 숫자가 없으면(`-`, `.`) `null`이다. */
+  readonly toValue: (digits: string) => number | null;
+  /** 바깥에서 받은 값을 `digits`로 바꾼다. */
+  readonly fromValue: (value: number | string) => string;
+  /** 이 글자 중에 입력 칸이 받을 수 있는 글자가 하나라도 있는지 */
+  readonly accepts: (text: string) => boolean;
+}
