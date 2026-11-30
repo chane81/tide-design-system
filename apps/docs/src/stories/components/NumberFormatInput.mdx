@@ -56,13 +56,21 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 <Canvas of={NumberFormatInputStories.Locale} />
 
-### 휴대폰 번호(자릿수에 따라 바뀌는 틀)
+### 휴대폰 번호
 
-`mask`의 `#` 자리에 숫자가 들어갑니다. 배열로 주면 입력한 자릿수를 담는 가장 짧은 틀을 고릅니다. 틀보다 많은 숫자와 숫자가 아닌 글자는 받지 않습니다.
+`mask`의 `#` 자리에 숫자가 들어갑니다. 010 번호는 틀 하나(`"###-####-####"`)로 받습니다. 틀보다 많은 숫자와 숫자가 아닌 글자는 받지 않습니다.
 
 패턴 모드의 `value`·`defaultValue`는 문자열(`"01012345678"`)도 받습니다. 앞자리 0을 지키려면 문자열을 넘기고, 받을 때도 `digits`를 씁니다.
 
 <Canvas of={NumberFormatInputStories.Phone} />
+
+### 지역번호도 받는 전화번호
+
+`mask`를 배열로 주면 입력한 자릿수를 담는 가장 짧은 틀을 고릅니다. 10자리까지는 첫 번째 틀(`031-123-4567`), 11자리째부터 두 번째 틀(`010-1234-5678`)이라 이때 하이픈 위치가 옮겨집니다.
+
+틀은 자릿수로만 고르고 앞 번호는 보지 않습니다. 이 틀은 세 자리 지역번호용이라 두 자리 지역번호(`02`)에는 맞지 않습니다.
+
+<Canvas of={NumberFormatInputStories.AreaCodePhone} />
 
 ### 카드번호와 digits
 
@@ -79,7 +87,7 @@ import { formatNumber } from "@tide-design/components";
 
 formatNumber(1234000, { suffix: "원" }); // "1,234,000원"
 formatNumber(123456789, { groupStyle: "wan" }); // "1,2345,6789"
-formatNumber("01012345678", { mask: ["###-###-####", "###-####-####"] }); // "010-1234-5678"
+formatNumber("01012345678", { mask: "###-####-####" }); // "010-1234-5678"
 ```
 
 <Canvas of={NumberFormatInputStories.DisplayOnly} />

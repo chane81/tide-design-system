@@ -13,7 +13,6 @@ import {
 import { useState, type ReactElement } from "react";
 
 const sizes = ["sm", "md", "lg"] as const;
-const phoneMask = ["###-###-####", "###-####-####"];
 
 const meta = {
   title: "Component/NumberFormatInput",
@@ -65,6 +64,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// args를 쓰지 않는 render story는 Controls를 바꿔도 그대로라 패널을 숨긴다.
+
 /** 기본: 칠 때 바로 천 단위 구분자가 들어간다. */
 export const Basic: Story = {
   name: "기본",
@@ -73,6 +74,7 @@ export const Basic: Story = {
 /** 값 세 가지: 숫자, 화면 글자, digits */
 export const Values: Story = {
   name: "값 받기",
+  parameters: { controls: { disable: true } },
   render: function Values(): ReactElement {
     const [amount, setAmount] = useState<number | null>(1234000);
     const [shown, setShown] = useState("1,234,000원");
@@ -108,6 +110,7 @@ export const Values: Story = {
 /** prefix·suffix·소수 자릿수·음수 */
 export const NumericOptions: Story = {
   name: "숫자 모드 옵션",
+  parameters: { controls: { disable: true } },
   render: () => (
     <div className="flex max-w-sm flex-col gap-4">
       <Field label="가격" description="prefix">
@@ -132,6 +135,7 @@ export const Wan: Story = {
 /** locale 구분자. 직접 준 구분자가 이긴다. */
 export const Locale: Story = {
   name: "locale",
+  parameters: { controls: { disable: true } },
   render: () => (
     <div className="flex max-w-sm flex-col gap-4">
       <Field label="Betrag" description='locale="de-DE"'>
@@ -147,17 +151,41 @@ export const Locale: Story = {
   ),
 };
 
-/** 휴대폰: 자릿수에 따라 틀이 바뀐다. 앞자리 0은 문자열 value로 지킨다. */
+/** 010 휴대폰 번호. 앞자리 0은 문자열 value로 지킨다. */
 export const Phone: Story = {
-  name: "휴대폰(가변 틀)",
+  name: "휴대폰",
+  parameters: { controls: { disable: true } },
   render: function Phone(): ReactElement {
     const [digits, setDigits] = useState("01012345678");
 
     return (
       <div className="flex max-w-sm flex-col gap-2">
-        <Field label="휴대폰 번호" description="10자리·11자리 모두 받는다">
+        <Field label="휴대폰 번호" description="010으로 시작하는 11자리">
           <NumberFormatInput
-            mask={phoneMask}
+            mask="###-####-####"
+            value={digits}
+            onValueChange={(_, __, next) => setDigits(next)}
+            autoComplete="tel-national"
+          />
+        </Field>
+        <p className="text-body-sm">digits: {digits}</p>
+      </div>
+    );
+  },
+};
+
+/** 지역번호도 받는 전화번호. 10자리까지는 첫 번째 틀, 11자리째부터 두 번째 틀이다. */
+export const AreaCodePhone: Story = {
+  name: "지역번호도 받는 전화번호",
+  parameters: { controls: { disable: true } },
+  render: function AreaCodePhone(): ReactElement {
+    const [digits, setDigits] = useState("0311234567");
+
+    return (
+      <div className="flex max-w-sm flex-col gap-2">
+        <Field label="전화번호" description="세 자리 지역번호나 010으로 시작하는 번호">
+          <NumberFormatInput
+            mask={["###-###-####", "###-####-####"]}
             value={digits}
             onValueChange={(_, __, next) => setDigits(next)}
             autoComplete="tel-national"
@@ -172,6 +200,7 @@ export const Phone: Story = {
 /** 카드번호: 16자리는 숫자 value가 정확하지 않아 digits를 쓴다. */
 export const CardNumber: Story = {
   name: "카드번호와 digits",
+  parameters: { controls: { disable: true } },
   render: function CardNumber(): ReactElement {
     const [change, setChange] = useState<[number | null, string]>([null, ""]);
 
@@ -198,6 +227,7 @@ export const CardNumber: Story = {
 /** 표시 전용: formatNumber는 같은 옵션으로 같은 글자를 만든다. */
 export const DisplayOnly: Story = {
   name: "표시 전용(formatNumber)",
+  parameters: { controls: { disable: true } },
   render: () => (
     <Table aria-label="주문">
       <TableHead>
@@ -211,12 +241,12 @@ export const DisplayOnly: Story = {
         <TableRow>
           <TableHeaderCell scope="row">기본</TableHeaderCell>
           <TableCell>{formatNumber(1234000, { suffix: "원" })}</TableCell>
-          <TableCell>{formatNumber("01012345678", { mask: phoneMask })}</TableCell>
+          <TableCell>{formatNumber("01012345678", { mask: "###-####-####" })}</TableCell>
         </TableRow>
         <TableRow>
           <TableHeaderCell scope="row">만 단위</TableHeaderCell>
           <TableCell>{formatNumber(123456789, { groupStyle: "wan", suffix: "원" })}</TableCell>
-          <TableCell>{formatNumber("0311234567", { mask: phoneMask })}</TableCell>
+          <TableCell>{formatNumber("0311234567", { mask: "###-###-####" })}</TableCell>
         </TableRow>
       </TableBody>
     </Table>
@@ -226,11 +256,12 @@ export const DisplayOnly: Story = {
 /** size 3개. 같은 size의 Input과 높이가 같다. */
 export const Sizes: Story = {
   name: "size",
+  parameters: { controls: { disable: true } },
   render: () => (
     <div className="flex max-w-sm flex-col gap-3">
-      {sizes.map((size) => (
-        <NumberFormatInput key={size} size={size} aria-label={`${size} 금액`} defaultValue={1000} />
-      ))}
+      <NumberFormatInput size="sm" aria-label="sm 금액" defaultValue={1000} />
+      <NumberFormatInput size="md" aria-label="md 금액" defaultValue={1000} />
+      <NumberFormatInput size="lg" aria-label="lg 금액" defaultValue={1000} />
     </div>
   ),
 };
@@ -238,10 +269,11 @@ export const Sizes: Story = {
 /** Do: 전화번호는 문자열 value와 digits로 다룬다. */
 export const DoDigits: Story = {
   name: "Do: 전화번호는 digits로 다룬다",
+  parameters: { controls: { disable: true } },
   render: () => (
     <div className="max-w-sm">
       <Field label="휴대폰 번호">
-        <NumberFormatInput mask={phoneMask} defaultValue="01098765432" />
+        <NumberFormatInput mask="###-####-####" defaultValue="01098765432" />
       </Field>
     </div>
   ),
@@ -250,10 +282,11 @@ export const DoDigits: Story = {
 /** Don't: 전화번호를 숫자 value로 넘긴다. 앞자리 0이 사라진다. */
 export const DontNumberPhone: Story = {
   name: "Don't: 전화번호를 숫자로 넘긴다",
+  parameters: { controls: { disable: true } },
   render: () => (
     <div className="max-w-sm">
       <Field label="휴대폰 번호" description="01098765432를 숫자로 넘겨 0이 빠졌다">
-        <NumberFormatInput mask={phoneMask} defaultValue={1098765432} />
+        <NumberFormatInput mask="###-####-####" defaultValue={1098765432} />
       </Field>
     </div>
   ),
