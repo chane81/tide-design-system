@@ -119,11 +119,15 @@ describe("숫자 모드", () => {
     });
   });
 
-  test("구분자 바로 뒤에서 Backspace를 누르면 앞 숫자를 지운다", async () => {
+  // Maskito 동작을 따른다(ADR 0043). 이전에는 쉼표 앞의 숫자를 바로 지웠다.
+  test("구분자 바로 뒤에서 Backspace를 누르면 값은 그대로 두고 커서만 구분자 앞으로 옮긴다", async () => {
     await render(<NumberFormatInput aria-label="금액" defaultValue={12345} />);
     const element = textbox().element() as HTMLInputElement;
     await userEvent.click(textbox());
     element.setSelectionRange(3, 3);
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(textbox()).toHaveValue("12,345");
+    expect(element.selectionStart).toBe(2);
     await userEvent.keyboard("{Backspace}");
     await expect.element(textbox()).toHaveValue("1,345");
   });
@@ -138,7 +142,8 @@ describe("숫자 모드", () => {
     expect(changes.at(-1)).toEqual({ value: 12000, formattedValue: "₩12,000 원", digits: "12000" });
   });
 
-  test("decimalPlaces보다 긴 소수는 받지 않고, fixedDecimalPlaces는 blur 때 자리를 채운다", async () => {
+  // fixedDecimalPlaces는 이전 문서와 달리 blur가 아니라 치는 중에 채운다(ADR 0043).
+  test("decimalPlaces보다 긴 소수는 받지 않고, fixedDecimalPlaces는 치는 중에 자리를 채우고 그 자리를 덮어쓴다", async () => {
     const changes: Change[] = [];
     await render(<Controlled changes={changes} decimalPlaces={2} fixedDecimalPlaces />);
     await userEvent.click(textbox());
@@ -146,9 +151,10 @@ describe("숫자 모드", () => {
     await expect.element(textbox()).toHaveValue("3.14");
     await userEvent.clear(textbox());
     await userEvent.keyboard("7");
-    await userEvent.tab();
     await expect.element(textbox()).toHaveValue("7.00");
     expect(changes.at(-1)).toEqual({ value: 7, formattedValue: "7.00", digits: "7.00" });
+    await userEvent.keyboard(".5");
+    await expect.element(textbox()).toHaveValue("7.50");
   });
 
   test("decimalPlaces 0이면 소수점을 받지 않는다", async () => {

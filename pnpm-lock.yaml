@@ -170,6 +170,15 @@ catalogs:
     '@changesets/cli':
       specifier: ^3.0.3
       version: 3.0.3
+    '@maskito/core':
+      specifier: 5.6.1
+      version: 5.6.1
+    '@maskito/kit':
+      specifier: 5.6.1
+      version: 5.6.1
+    '@maskito/react':
+      specifier: 5.6.1
+      version: 5.6.1
     '@storybook/addon-a11y':
       specifier: ^10.6.6
       version: 10.6.6
@@ -427,6 +436,15 @@ importers:
 
   packages/components:
     dependencies:
+      '@maskito/core':
+        specifier: 'catalog:'
+        version: 5.6.1
+      '@maskito/kit':
+        specifier: 'catalog:'
+        version: 5.6.1(@maskito/core@5.6.1)
+      '@maskito/react':
+        specifier: 'catalog:'
+        version: 5.6.1(@maskito/core@5.6.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tide-design/foundation':
         specifier: workspace:*
         version: link:../foundation
@@ -1167,6 +1185,21 @@ packages:
   '@manypkg/tools@2.1.2':
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
+
+  '@maskito/core@5.6.1':
+    resolution: {integrity: sha512-P5XKR1wwkTLagzyH79ZE6TfQI20IR+eHeP8hoKrfqlr99luLo1QYTux9OFPvIH+o2GGzCkIBbgwYaquunZlC1Q==}
+
+  '@maskito/kit@5.6.1':
+    resolution: {integrity: sha512-iFGbJpXkagGzLPgxnneTZaV5YAUfSNBAc+y3SgdSYWY4fGJpZvzwVTLmHIngyEHPsd0VzIV9DcXKuzFnIkZfiA==}
+    peerDependencies:
+      '@maskito/core': ^5.6.1
+
+  '@maskito/react@5.6.1':
+    resolution: {integrity: sha512-Q1NZkt5yVHy+5Zx7/l/Nzk5I8NU0r8QT9F88i8dBu3v6/XcyxpGWLBifhPlM86DZpBUn2HSrADzVMrRM3WtaIw==}
+    peerDependencies:
+      '@maskito/core': ^5.6.1
+      react: '>=16.8'
+      react-dom: '>=16.8'
 
   '@mdx-js/react@3.1.1':
     resolution: {integrity: sha512-f++rKLQgUVYDAtECQ6fn/is15GkEH9+nZPM3MS0RcxVqoTfawHvDlSCH7JbMhAM6uJ32v3eXLvLmLvjGu7PTQw==}
@@ -4456,6 +4489,18 @@ snapshots:
       jju: 1.4.0
       tinyglobby: 0.2.17
       yaml: 2.9.1
+
+  '@maskito/core@5.6.1': {}
+
+  '@maskito/kit@5.6.1(@maskito/core@5.6.1)':
+    dependencies:
+      '@maskito/core': 5.6.1
+
+  '@maskito/react@5.6.1(@maskito/core@5.6.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@maskito/core': 5.6.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1)':
     dependencies:

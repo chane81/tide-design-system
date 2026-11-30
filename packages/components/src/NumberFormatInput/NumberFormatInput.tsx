@@ -1,14 +1,14 @@
 "use client";
-import { useRef, type ComponentProps, type ReactElement } from "react";
-import type { NumberFormatValues, SourceInfo } from "react-number-format";
+import { useMaskito } from "@maskito/react";
+import { useMemo, type ComponentProps, type ReactElement } from "react";
+import { mergeRefs } from "react-aria";
 
 import type { InputSize } from "../_internal/constants/inputClass";
 import { Input } from "../Input/Input";
-import { MaskModeInput } from "./components/MaskModeInput";
-import { NumericModeInput } from "./components/NumericModeInput";
-import { useNumberCompositionGuard } from "./hooks/useNumberCompositionGuard";
-import { maskDigits } from "./libs/maskFormat";
-import { toNumericString } from "./libs/numericFormat";
+import { useNumberText } from "./hooks/useNumberText";
+import { createInputGuard } from "./libs/inputGuard";
+import { createMaskFormatter } from "./libs/maskFormatter";
+import { createNumericFormatter } from "./libs/numericFormatter";
 import type { MaskFormatOptions, NumericFormatOptions, WithoutNumericOptions } from "./types";
 
 export interface NumberFormatInputOwnProps extends NumericFormatOptions {
@@ -46,11 +46,6 @@ export type NumberFormatInputProps = NumberFormatInputModeProps &
     keyof NumberFormatInputOwnProps | "type" | "pattern" | "children" | "dangerouslySetInnerHTML"
   >;
 
-interface EmittedValue {
-  value: number | null;
-  digits: string;
-}
-
 /**
  * 칠 때 바로 포맷하는 숫자 입력. 천 단위 구분자·prefix·suffix·소수 자릿수(숫자 모드)와
  * `mask` 틀(패턴 모드)을 다룬다. `<input type="text">`이고 Field 안에서 label·설명·오류가 연결된다.
@@ -72,85 +67,72 @@ export function NumberFormatInput({
   locale,
   inputMode,
   ref,
-  onCompositionStart,
   onInput,
+  onChange,
   ...props
 }: NumberFormatInputProps): ReactElement {
-  const compositionGuard = useNumberCompositionGuard({ onCompositionStart, onInput });
-  const lastEmitted = useRef<EmittedValue | null>(null);
-
-  const toDigits = (input: number | string): string => {
-    if (typeof input === "number") {
-      return mask === undefined ? toNumericString(input, decimalPlaces) : String(input);
-    }
-
-    return mask === undefined ? input : maskDigits(input);
+  const numericOptions: NumericFormatOptions = {
+    prefix,
+    suffix,
+    decimalPlaces,
+    fixedDecimalPlaces,
+    allowNegative,
+    groupStyle,
+    groupSeparator,
+    decimalSeparator,
+    locale,
   };
+  // 렌더마다 새로 만든 mask 배열이나 옵션이어도 Maskito를 다시 붙이지 않도록 내용으로 비교한다.
+  const formatterKey = JSON.stringify(mask === undefined ? numericOptions : { mask });
+  const formatter = useMemo(() => {
+    const options = JSON.parse(formatterKey) as NumericFormatOptions & MaskFormatOptions;
 
-  // 사용자가 친 값을 그대로 되돌려 받으면 앞서 넘긴 digits를 쓴다. `-`·`1.`·앞자리 0 같은 중간 글자가 지워지지 않는다.
-  // 라이브러리는 null을 비제어로 읽어 칸을 비우지 않으므로 제어 null은 빈 문자열로 넘긴다.
-  const libraryValue =
-    value === undefined
-      ? undefined
-      : lastEmitted.current && Object.is(value, lastEmitted.current.value)
-        ? lastEmitted.current.digits
-        : value === null
-          ? ""
-          : toDigits(value);
+    return options.mask === undefined
+      ? createNumericFormatter(options)
+      : createMaskFormatter(options.mask);
+  }, [formatterKey]);
 
-  const handleValueChange = (values: NumberFormatValues, { source }: SourceInfo): void => {
-    // 바깥 value가 바뀌어 다시 포맷한 경우(source "prop")는 사용자 변경이 아니다.
-    if ((source as string) !== "event") return;
-    const next =
-      mask === undefined
-        ? (values.floatValue ?? null)
-        : values.value === ""
-          ? null
-          : Number(values.value);
-    lastEmitted.current = { value: next, digits: values.value };
-    onValueChange?.({
-      value: next,
-      formattedValue: values.formattedValue,
-      digits: values.value,
-    });
-  };
-
-  const shared = {
-    ...props,
-    ...compositionGuard,
-    type: "text" as const,
-    inputMode:
-      inputMode ??
-      (mask !== undefined || decimalPlaces === 0
-        ? ("numeric" as const)
-        : allowNegative
-          ? undefined
-          : ("decimal" as const)),
-    customInput: Input,
-    getInputRef: ref,
-    value: libraryValue,
-    defaultValue:
-      defaultValue === undefined || defaultValue === null ? defaultValue : toDigits(defaultValue),
-    valueIsNumericString: true,
-    onValueChange: handleValueChange,
-  };
-
-  if (mask !== undefined) return <MaskModeInput {...shared} mask={mask} />;
+  const text = useNumberText({ formatter, formatterKey, value, defaultValue, onValueChange });
+  const { committedText, onCompositionChange } = text;
+  const maskitoOptions = useMemo(
+    () => ({
+      ...formatter.maskOptions,
+      plugins: [
+        createInputGuard({
+          accepts: formatter.accepts,
+          getCommittedText: () => committedText.current,
+          onCompositionChange,
+        }),
+        ...(formatter.maskOptions.plugins ?? []),
+      ],
+    }),
+    [formatter, committedText, onCompositionChange],
+  );
+  const maskitoRef = useMaskito({ options: maskitoOptions });
+  const mergedRef = useMemo(() => mergeRefs<HTMLInputElement>(ref, maskitoRef), [ref, maskitoRef]);
 
   return (
-    <NumericModeInput
-      {...shared}
-      options={{
-        prefix,
-        suffix,
-        decimalPlaces,
-        fixedDecimalPlaces,
-        allowNegative,
-        groupStyle,
-        groupSeparator,
-        decimalSeparator,
-        locale,
+    <Input
+      {...props}
+      ref={mergedRef}
+      type="text"
+      inputMode={
+        inputMode ??
+        (mask !== undefined || decimalPlaces === 0
+          ? "numeric"
+          : allowNegative
+            ? undefined
+            : "decimal")
+      }
+      value={text.text}
+      // Maskito는 값을 바꾼 뒤 input 이벤트로 알린다. onChange만 받으면 React가 읽기 전용 경고를 낸다.
+      onInput={(event) => {
+        text.onInput(event);
+        onInput?.(event);
       }}
+      onChange={onChange ?? noop}
     />
   );
 }
+
+function noop(): void {}
