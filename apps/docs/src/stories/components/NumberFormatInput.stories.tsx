@@ -12,16 +12,13 @@ import {
 } from "@tide-design/components";
 import { useState, type ReactElement } from "react";
 
+import { inField } from "../../libs/inField";
+
 const sizes = ["sm", "md", "lg"] as const;
 
 const meta = {
   title: "Component/NumberFormatInput",
   component: NumberFormatInput,
-  args: {
-    size: "md",
-    suffix: "원",
-    decimalPlaces: 0,
-  },
   // react-docgen이 유니온·`Extract<...>` 별칭을 풀지 못한다. 선택지와 타입을 직접 적는다.
   argTypes: {
     size: {
@@ -37,9 +34,9 @@ const meta = {
         defaultValue: { summary: '"thousand"' },
       },
     },
-    mask: { control: false, table: { type: { summary: "string | readonly string[]" } } },
+    mask: { control: "text", table: { type: { summary: "string | readonly string[]" } } },
     value: { control: false, table: { type: { summary: "number | string | null" } } },
-    defaultValue: { control: false, table: { type: { summary: "number | string | null" } } },
+    defaultValue: { control: "text", table: { type: { summary: "number | string | null" } } },
     prefix: { control: "text" },
     suffix: { control: "text" },
     decimalPlaces: { control: "number" },
@@ -51,24 +48,21 @@ const meta = {
     invalid: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     disabled: { control: "boolean", table: { defaultValue: { summary: "false" } } },
   },
-  render: (args) => (
-    <div className="max-w-sm">
-      <Field label="금액">
-        <NumberFormatInput {...args} />
-      </Field>
-    </div>
-  ),
 } satisfies Meta<typeof NumberFormatInput>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// args를 쓰지 않는 render story는 Controls를 바꿔도 그대로라 패널을 숨긴다.
+// 감싸는 요소는 예시 코드에 나오지 않게 decorator에 둔다. 상태가 없는 비교 예시는 렌더된 JSX를 보인다(source.type "dynamic").
+// args를 쓰지 않는 story는 Controls를 바꿔도 그대로라 패널을 숨긴다.
+const inAmountField = inField("max-w-sm", { label: "금액" });
 
 /** 기본: 칠 때 바로 천 단위 구분자가 들어간다. */
 export const Basic: Story = {
   name: "기본",
+  args: { suffix: "원", decimalPlaces: 0 },
+  decorators: [inAmountField],
 };
 
 /** 값 세 가지: 숫자, 화면 글자, digits */
@@ -110,9 +104,16 @@ export const Values: Story = {
 /** prefix·suffix·소수 자릿수·음수 */
 export const NumericOptions: Story = {
   name: "숫자 모드 옵션",
-  parameters: { controls: { disable: true } },
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-4">
+        <Story />
+      </div>
+    ),
+  ],
   render: () => (
-    <div className="flex max-w-sm flex-col gap-4">
+    <>
       <Field label="가격" description="prefix">
         <NumberFormatInput prefix="₩" decimalPlaces={0} defaultValue={15000} />
       </Field>
@@ -122,22 +123,31 @@ export const NumericOptions: Story = {
       <Field label="손익" description="음수를 받는다">
         <NumberFormatInput allowNegative suffix="원" decimalPlaces={0} defaultValue={-32000} />
       </Field>
-    </div>
+    </>
   ),
 };
 
 /** 만 단위 묶음 */
 export const Wan: Story = {
   name: "만 단위",
-  args: { groupStyle: "wan", defaultValue: 123456789 },
+  args: { groupStyle: "wan", defaultValue: 123456789, suffix: "원", decimalPlaces: 0 },
+  argTypes: { defaultValue: { control: "number" } },
+  decorators: [inAmountField],
 };
 
 /** locale 구분자. 직접 준 구분자가 이긴다. */
 export const Locale: Story = {
   name: "locale",
-  parameters: { controls: { disable: true } },
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-4">
+        <Story />
+      </div>
+    ),
+  ],
   render: () => (
-    <div className="flex max-w-sm flex-col gap-4">
+    <>
       <Field label="Betrag" description='locale="de-DE"'>
         <NumberFormatInput locale="de-DE" suffix=" €" defaultValue={1234567.5} />
       </Field>
@@ -147,54 +157,34 @@ export const Locale: Story = {
       <Field label="수량" description='groupSeparator=" "'>
         <NumberFormatInput groupSeparator=" " decimalPlaces={0} defaultValue={1234567} />
       </Field>
-    </div>
+    </>
   ),
 };
 
 /** 010 휴대폰 번호. 앞자리 0은 문자열 value로 지킨다. */
 export const Phone: Story = {
   name: "휴대폰",
-  parameters: { controls: { disable: true } },
-  render: function Phone(): ReactElement {
-    const [digits, setDigits] = useState("01012345678");
-
-    return (
-      <div className="flex max-w-sm flex-col gap-2">
-        <Field label="휴대폰 번호" description="010으로 시작하는 11자리">
-          <NumberFormatInput
-            mask="###-####-####"
-            value={digits}
-            onValueChange={(_, __, next) => setDigits(next)}
-            autoComplete="tel-national"
-          />
-        </Field>
-        <p className="text-body-sm">digits: {digits}</p>
-      </div>
-    );
-  },
+  args: { mask: "###-####-####", defaultValue: "01012345678", autoComplete: "tel-national" },
+  decorators: [
+    inField("max-w-sm", { label: "휴대폰 번호", description: "010으로 시작하는 11자리" }),
+  ],
 };
 
 /** 지역번호도 받는 전화번호. 10자리까지는 첫 번째 틀, 11자리째부터 두 번째 틀이다. */
 export const AreaCodePhone: Story = {
   name: "지역번호도 받는 전화번호",
-  parameters: { controls: { disable: true } },
-  render: function AreaCodePhone(): ReactElement {
-    const [digits, setDigits] = useState("0311234567");
-
-    return (
-      <div className="flex max-w-sm flex-col gap-2">
-        <Field label="전화번호" description="세 자리 지역번호나 010으로 시작하는 번호">
-          <NumberFormatInput
-            mask={["###-###-####", "###-####-####"]}
-            value={digits}
-            onValueChange={(_, __, next) => setDigits(next)}
-            autoComplete="tel-national"
-          />
-        </Field>
-        <p className="text-body-sm">digits: {digits}</p>
-      </div>
-    );
+  args: {
+    mask: ["###-###-####", "###-####-####"],
+    defaultValue: "0311234567",
+    autoComplete: "tel-national",
   },
+  argTypes: { mask: { control: "object" } },
+  decorators: [
+    inField("max-w-sm", {
+      label: "전화번호",
+      description: "세 자리 지역번호나 010으로 시작하는 번호",
+    }),
+  ],
 };
 
 /** 카드번호: 16자리는 숫자 value가 정확하지 않아 digits를 쓴다. */
@@ -256,38 +246,39 @@ export const DisplayOnly: Story = {
 /** size 3개. 같은 size의 Input과 높이가 같다. */
 export const Sizes: Story = {
   name: "size",
-  parameters: { controls: { disable: true } },
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-3">
+        <Story />
+      </div>
+    ),
+  ],
   render: () => (
-    <div className="flex max-w-sm flex-col gap-3">
+    <>
       <NumberFormatInput size="sm" aria-label="sm 금액" defaultValue={1000} />
       <NumberFormatInput size="md" aria-label="md 금액" defaultValue={1000} />
       <NumberFormatInput size="lg" aria-label="lg 금액" defaultValue={1000} />
-    </div>
+    </>
   ),
 };
 
 /** Do: 전화번호는 문자열 value와 digits로 다룬다. */
 export const DoDigits: Story = {
   name: "Do: 전화번호는 digits로 다룬다",
-  parameters: { controls: { disable: true } },
-  render: () => (
-    <div className="max-w-sm">
-      <Field label="휴대폰 번호">
-        <NumberFormatInput mask="###-####-####" defaultValue="01098765432" />
-      </Field>
-    </div>
-  ),
+  args: { mask: "###-####-####", defaultValue: "01098765432" },
+  decorators: [inField("max-w-sm", { label: "휴대폰 번호" })],
 };
 
 /** Don't: 전화번호를 숫자 value로 넘긴다. 앞자리 0이 사라진다. */
 export const DontNumberPhone: Story = {
   name: "Don't: 전화번호를 숫자로 넘긴다",
-  parameters: { controls: { disable: true } },
-  render: () => (
-    <div className="max-w-sm">
-      <Field label="휴대폰 번호" description="01098765432를 숫자로 넘겨 0이 빠졌다">
-        <NumberFormatInput mask="###-####-####" defaultValue={1098765432} />
-      </Field>
-    </div>
-  ),
+  args: { mask: "###-####-####", defaultValue: 1098765432 },
+  argTypes: { defaultValue: { control: "number" } },
+  decorators: [
+    inField("max-w-sm", {
+      label: "휴대폰 번호",
+      description: "01098765432를 숫자로 넘겨 0이 빠졌다",
+    }),
+  ],
 };

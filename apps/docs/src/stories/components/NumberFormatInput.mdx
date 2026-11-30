@@ -60,7 +60,7 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 `mask`의 `#` 자리에 숫자가 들어갑니다. 010 번호는 틀 하나(`"###-####-####"`)로 받습니다. 틀보다 많은 숫자와 숫자가 아닌 글자는 받지 않습니다.
 
-패턴 모드의 `value`·`defaultValue`는 문자열(`"01012345678"`)도 받습니다. 앞자리 0을 지키려면 문자열을 넘기고, 받을 때도 `digits`를 씁니다.
+패턴 모드의 `value`·`defaultValue`는 문자열(`"01012345678"`)도 받습니다. 앞자리 0을 지키려면 문자열을 넘기고, 받을 때도 `digits`를 씁니다. `010-1234-5678`의 `digits`는 `"01012345678"`입니다.
 
 <Canvas of={NumberFormatInputStories.Phone} />
 
