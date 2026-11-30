@@ -830,6 +830,9 @@ describe("모양", () => {
     await userEvent.keyboard("수박");
     const message = page.getByText("결과가 없습니다").element() as HTMLElement;
     await expect.element(page.getByText("결과가 없습니다")).toBeVisible();
+    // 등장 전환(translate) 중에는 소수점 좌표 때문에 높이가 32에서 아주 조금 어긋난다.
+    const popover = message.parentElement!;
+    await Promise.all(popover.getAnimations().map((animation) => animation.finished));
     expect(message.getBoundingClientRect().height).toBe(32);
     if (!forcedColors()) {
       expect(getComputedStyle(message).color).toBe(resolve("color", "var(--tide-text-muted)"));
