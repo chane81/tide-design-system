@@ -179,7 +179,7 @@ export const Sections: Story = {
 };
 
 // 자동 코드로 사용법이 드러나지 않아 따로 적는다. 옵션만 줄이고 아래 render와 props·값을 맞춘다.
-const controlledCode = `import { Button, Combobox, ComboboxItem } from "@tide-design/components";
+const controlledCode = `import { Button, Combobox, ComboboxItem, Field } from "@tide-design/components";
 import { useState } from "react";
 
 export function Example() {
@@ -187,11 +187,13 @@ export function Example() {
 
   return (
     <>
-      <Combobox value={value} onValueChange={setValue}>
-        <ComboboxItem value="kr">대한민국</ComboboxItem>
-        <ComboboxItem value="jp">일본</ComboboxItem>
-        <ComboboxItem value="fr">프랑스</ComboboxItem>
-      </Combobox>
+      <Field label="국가">
+        <Combobox value={value} onValueChange={setValue}>
+          <ComboboxItem value="kr">대한민국</ComboboxItem>
+          <ComboboxItem value="jp">일본</ComboboxItem>
+          <ComboboxItem value="fr">프랑스</ComboboxItem>
+        </Combobox>
+      </Field>
       <output>고른 값: {value ?? "없음"}</output>
       <Button onClick={() => setValue("fr")}>프랑스로 바꾸기</Button>
     </>

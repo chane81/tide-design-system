@@ -66,7 +66,7 @@ export const Basic: Story = {
 };
 
 // 이름이 Code로 끝나는 상수는 자동 코드로 사용법이 드러나지 않아 따로 적은 예시 코드다. 아래 render와 props·값을 맞춘다.
-const valuesCode = `import { NumberFormatInput } from "@tide-design/components";
+const valuesCode = `import { Field, NumberFormatInput } from "@tide-design/components";
 import { useState } from "react";
 
 export function Example() {
@@ -76,16 +76,18 @@ export function Example() {
 
   return (
     <>
-      <NumberFormatInput
-        suffix="원"
-        decimalPlaces={0}
-        value={amount}
-        onValueChange={(value, formattedValue, nextDigits) => {
-          setAmount(value);
-          setShown(formattedValue);
-          setDigits(nextDigits);
-        }}
-      />
+      <Field label="금액">
+        <NumberFormatInput
+          suffix="원"
+          decimalPlaces={0}
+          value={amount}
+          onValueChange={(value, formattedValue, nextDigits) => {
+            setAmount(value);
+            setShown(formattedValue);
+            setDigits(nextDigits);
+          }}
+        />
+      </Field>
       <p>value: {String(amount)}</p>
       <p>formattedValue: {shown}</p>
       <p>digits: {digits}</p>
@@ -218,7 +220,7 @@ export const AreaCodePhone: Story = {
   ],
 };
 
-const leadingZeroCode = `import { NumberFormatInput } from "@tide-design/components";
+const leadingZeroCode = `import { Field, NumberFormatInput } from "@tide-design/components";
 import { useState } from "react";
 
 export function Example() {
@@ -226,12 +228,14 @@ export function Example() {
 
   return (
     <>
-      <NumberFormatInput
-        mask="###-####-####"
-        autoComplete="tel-national"
-        value={phone}
-        onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
-      />
+      <Field label="휴대폰 번호">
+        <NumberFormatInput
+          mask="###-####-####"
+          autoComplete="tel-national"
+          value={phone}
+          onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
+        />
+      </Field>
       <p>digits: {phone}</p>
     </>
   );
@@ -266,7 +270,7 @@ export const LeadingZero: Story = {
   },
 };
 
-const cardNumberCode = `import { NumberFormatInput } from "@tide-design/components";
+const cardNumberCode = `import { Field, NumberFormatInput } from "@tide-design/components";
 import { useState } from "react";
 
 export function Example() {
@@ -274,11 +278,13 @@ export function Example() {
 
   return (
     <>
-      <NumberFormatInput
-        mask="#### #### #### ####"
-        autoComplete="cc-number"
-        onValueChange={(value, _, digits) => setChange([value, digits])}
-      />
+      <Field label="카드 번호">
+        <NumberFormatInput
+          mask="#### #### #### ####"
+          autoComplete="cc-number"
+          onValueChange={(value, _, digits) => setChange([value, digits])}
+        />
+      </Field>
       <p>value: {String(change[0])}</p>
       <p>digits: {change[1]}</p>
     </>

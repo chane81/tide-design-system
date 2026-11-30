@@ -28,7 +28,11 @@ Input·Combobox·NumberFormatInput을 시범으로 고치고, 나머지 스토�
 - **형식:** import로 시작하고 `export function Example()` 하나로 감싼다. 상태가 없는 예시도 같다. 반환 타입과 `"use client"`는 적지 않는다.
 - **위치:** 그 스토리 바로 위에 `const <스토리 이름(camelCase)>Code` 문자열로 두고, 첫 줄과 마지막 줄에 빈 줄을 넣지 않는다. 코드 안의 백틱과 `${`는 `\`로 이스케이프한다. 공용 파일이나 공용 함수를 만들지 않는다.
 - **연결:** `docs: { source: { code: …, language: "tsx" } }`. `type: "dynamic"`과 함께 쓰지 않는다. 10.6.6은 dynamic이면 `code`가 있어도 자동 코드를 만든다.
-- **남길 것:** 핵심 Component, props, 상태 코드. 값 출력이나 `formatNumber` 호출이 주제면 class 없는 요소로 최소한만 남긴다. Field는 글자 수나 오류처럼 사용법을 이해하는 데 필요할 때만 남긴다.
+- **남길 것:** 핵심 Component, props, 상태 코드. 값 출력이나 `formatNumber` 호출이 주제면 class 없는 요소로 최소한만 남긴다.
+- **이름(label):** 그대로 복사해도 접근 가능한 이름이 있어야 한다. 접근성이 미려함보다 우선한다.
+  - Field로 label을 주는 입력 Component(Input, Textarea, Select, Combobox, NumberFormatInput)는 Field를 남긴다. label은 그 스토리의 render와 같게 하고, description은 사용법을 이해하는 데 필요할 때만 남긴다.
+  - 다른 방법으로 이름을 주는 Component는 그 방법을 쓰고 불필요한 Field를 더하지 않는다. Checkbox·Radio·Switch는 children, IconButton은 `aria-label`, Dialog는 `DialogTitle`이다. RadioGroup·CheckboxGroup은 render를 따라 `<Field label="…" group>`이나 `aria-label`·`aria-labelledby`를 쓴다. 여기 없는 Component는 구현을 확인한다.
+  - 이 기준은 따로 적는 코드에만 쓴다. 자동 코드에서는 기준 1번대로 주제가 아닌 Field를 decorator로 옮긴다.
 - **뺄 것:** 스토리 객체, 배치용 `div`, class, 확인용 출력.
 - **복사해서 쓸 수 있게:** 값은 코드 안에 적고, 쓰는 이름은 모두 정의하거나 import한다. `…`로 생략하지 않는다. 긴 옵션 목록은 줄여도 되지만 핵심 props와 값은 화면의 예시와 같아야 한다.
 
@@ -61,7 +65,7 @@ export const Controlled: Story = {
 
 - 모든 스토리의 Code 탭과 Docs의 "Show code"가 같은지 본다. 따로 적은 코드는 적은 그대로 나오는지 보고, Storybook 빌드본에서도 하나 이상 확인한다.
 - 고치기 전과 화면을 픽셀로 비교하고, 달라진 것은 직접 보고 이유를 적는다.
-- typecheck는 문자열을 검사하지 못한다. 따로 적은 코드를 모두 커밋하지 않는 임시 `.tsx`로 `apps/docs/src` 아래에 옮겨 `pnpm --filter @tide-design/docs typecheck`를 돌리고 지운다.
+- typecheck는 문자열을 검사하지 못한다. 따로 적은 코드를 모두 커밋하지 않는 임시 `.tsx`로 `apps/docs/src` 아래에 옮겨 `pnpm --filter @tide-design/docs typecheck`를 돌리고 지운다. 이름이 필요한 요소는 그 코드를 브라우저에서 렌더해 접근 가능한 이름도 확인한다.
 - 문서의 a11y 검사와 play 테스트를 통과한다. 확인하지 못한 것은 "확인 못 함"으로 적는다.
 
 ### 묶음 작업 규칙
@@ -118,3 +122,8 @@ export const Controlled: Story = {
   - 타입 검사: 화면에 나온 코드 7개를 임시 `.tsx`로 옮겨 문서 앱의 strict 설정으로 통과했다. 파일은 지웠다.
   - 확인 못 함: 실제 OS 한글 입력기, Chromium 밖의 브라우저, 복사한 코드를 별도 앱에서 실행하기.
   - 자동 검사 제안(만들지 않음): 예시를 실제 `.tsx` 파일로 두고 `?raw`로 읽어 `source.code`에 넣으면 typecheck가 함께 검사한다. 파일이 늘고 위치 규칙이 필요하다.
+- 2026-11-30 사용자 결정: 따로 적는 코드의 입력 Component에는 Field를 남긴다 (에이전트)
+  - 바로 위 「기준 확정」의 Field 기준을 바꾼다. 접근성이 미려함보다 우선하므로, 복사한 코드에도 접근 가능한 이름이 있어야 한다. 자동 코드의 기준은 그대로다.
+  - Combobox 제어와 NumberFormatInput 값 받기·앞자리 0을 지키는 digits·카드번호와 digits의 코드에 render와 같은 label의 Field를 넣었다. 앞자리 0 예시의 description은 코드로 알 수 있어 뺐다. Input 제어 입력과 Combobox 폼에는 이미 Field가 있고, 표시 전용에는 입력 칸이 없다. render와 자동 코드는 바꾸지 않았다.
+  - 확인(Chromium, 빌드본): 따로 적은 7개 모두 Code 탭과 "Show code"에 적은 그대로 나온다. 화면에 나온 코드를 임시 `.tsx`로 옮겨 strict 타입 검사를 통과했다. 같은 파일을 렌더하니 입력 칸이 있는 6개에서 접근 가능한 이름이 모두 label과 같았다. 임시 파일은 지웠다.
+  - 확인 못 함: 실제 스크린리더, Chromium 밖의 브라우저.
