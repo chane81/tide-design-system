@@ -178,10 +178,35 @@ export const Sections: Story = {
   },
 };
 
+// 자동 코드로 사용법이 드러나지 않아 따로 적는다. 옵션만 줄이고 아래 render와 props·값을 맞춘다.
+const controlledCode = `import { Button, Combobox, ComboboxItem, Field } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [value, setValue] = useState<string | null>("jp");
+
+  return (
+    <>
+      <Field label="국가">
+        <Combobox value={value} onValueChange={setValue}>
+          <ComboboxItem value="kr">대한민국</ComboboxItem>
+          <ComboboxItem value="jp">일본</ComboboxItem>
+          <ComboboxItem value="fr">프랑스</ComboboxItem>
+        </Combobox>
+      </Field>
+      <output>고른 값: {value ?? "없음"}</output>
+      <Button onClick={() => setValue("fr")}>프랑스로 바꾸기</Button>
+    </>
+  );
+}`;
+
 /** 제어: 고른 값을 상태로 갖고 화면에 보인다. 입력을 모두 지우면 `null`이 된다. */
 export const Controlled: Story = {
   name: "제어",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: controlledCode, language: "tsx" } },
+  },
   render: function Controlled() {
     const [value, setValue] = useState<string | null>("jp");
 
@@ -201,10 +226,45 @@ export const Controlled: Story = {
   },
 };
 
+const inFormCode = `import { Button, Combobox, ComboboxItem, Field } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [submitted, setSubmitted] = useState("아직 없음");
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const entries = [...new FormData(event.currentTarget)];
+        setSubmitted(entries.map(([key, value]) => \`\${key}=\${String(value)}\`).join("&"));
+      }}
+    >
+      <Field label="배송 국가" error="배송 국가를 고르세요." required>
+        <Combobox name="country">
+          <ComboboxItem value="kr">대한민국</ComboboxItem>
+          <ComboboxItem value="jp">일본</ComboboxItem>
+        </Combobox>
+      </Field>
+      <Field label="통화" disabled>
+        <Combobox name="currency" defaultValue="krw">
+          <ComboboxItem value="krw">원(KRW)</ComboboxItem>
+          <ComboboxItem value="usd">달러(USD)</ComboboxItem>
+        </Combobox>
+      </Field>
+      <Button type="submit">주문</Button>
+      <output>제출한 값: {submitted}</output>
+    </form>
+  );
+}`;
+
 /** 폼: `name`으로 고른 옵션의 value가 제출된다. `required`면 비어 있을 때 제출이 막히고 입력으로 포커스가 온다. */
 export const InForm: Story = {
   name: "폼 제출과 오류",
-  parameters: { controls: { disable: true } },
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: inFormCode, language: "tsx" } },
+  },
   render: function InForm() {
     const [submitted, setSubmitted] = useState("아직 없음");
 
