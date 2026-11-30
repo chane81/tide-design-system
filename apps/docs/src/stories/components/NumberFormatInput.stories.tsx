@@ -150,7 +150,7 @@ export const NumericOptions: Story = {
       <Field label="가격" description="prefix">
         <NumberFormatInput prefix="₩" decimalPlaces={0} defaultValue={15000} />
       </Field>
-      <Field label="이자율" description="소수 둘째 자리까지, blur 때 자리를 채운다">
+      <Field label="이자율" description="소수 둘째 자리까지, 치는 중에 자리를 채운다">
         <NumberFormatInput suffix="%" decimalPlaces={2} fixedDecimalPlaces defaultValue={3.5} />
       </Field>
       <Field label="손익" description="음수를 받는다">
