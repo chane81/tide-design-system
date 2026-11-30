@@ -260,6 +260,61 @@ describe("패턴 모드", () => {
     await expect.element(phone).toHaveValue("010-1234-5679");
   });
 
+  test("비제어: 렌더마다 새 mask 배열이어도 가운데를 고칠 때 값과 caret이 그대로다", async () => {
+    function Rerendered(): ReactElement {
+      const [count, setCount] = useState(0);
+
+      return (
+        <>
+          <NumberFormatInput
+            aria-label="전화"
+            mask={["###-###-####", "###-####-####"]}
+            defaultValue="0311234567"
+          />
+          <button type="button" onClick={() => setCount(count + 1)}>
+            렌더 {count}
+          </button>
+        </>
+      );
+    }
+    await render(<Rerendered />);
+    const phone = page.getByRole("textbox", { name: "전화" });
+    const element = phone.element() as HTMLInputElement;
+    const rerender = page.getByRole("button").element() as HTMLButtonElement;
+    await userEvent.click(phone);
+    element.setSelectionRange(5, 5);
+    await userEvent.keyboard("9");
+    await expect.element(phone).toHaveValue("031-1923-4567");
+
+    // element.click()은 포커스를 옮기지 않아 편집 중 다시 렌더하는 상황이 된다.
+    rerender.click();
+    await expect.element(page.getByRole("button", { name: "렌더 1" })).toBeVisible();
+    await expect.element(phone).toHaveValue("031-1923-4567");
+    expect(document.activeElement).toBe(element);
+    expect(element.selectionStart).toBe(6);
+
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(phone).toHaveValue("031-123-4567");
+    expect(element.selectionStart).toBe(5);
+  });
+
+  test("제어: 렌더마다 새 mask 배열이어도 가운데를 고칠 때 값과 caret이 그대로다", async () => {
+    const changes: Change[] = [];
+    await render(<Phone changes={changes} />);
+    const phone = page.getByRole("textbox", { name: "휴대폰" });
+    const element = phone.element() as HTMLInputElement;
+    await userEvent.click(phone);
+    element.setSelectionRange(5, 5);
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(phone).toHaveValue("010-234-5678");
+    expect(element.selectionStart).toBe(4);
+
+    await userEvent.keyboard("9");
+    await expect.element(phone).toHaveValue("010-9234-5678");
+    expect(element.selectionStart).toBe(5);
+    expect(changes).toHaveLength(2);
+  });
+
   test("틀보다 많은 숫자와 숫자가 아닌 글자는 받지 않는다", async () => {
     await render(<NumberFormatInput aria-label="전화" mask="###-####-####" />);
     const phone = page.getByRole("textbox", { name: "전화" });
