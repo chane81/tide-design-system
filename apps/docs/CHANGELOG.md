@@ -1,5 +1,15 @@
 # @tide-tds/docs
 
+## 0.11.6
+
+### 수정 (patch)
+
+- [#114](https://github.com/chane81/tide-design-system/pull/114) [`9201b12`](https://github.com/chane81/tide-design-system/commit/9201b12d33806b570e81716ee6e7749349a44c80) [@chane81](https://github.com/chane81) - NumberFormatInput 문서를 더했습니다(숫자 모드, 만 단위, locale, 휴대폰, 지역번호도 받는 전화번호, 카드번호와 `digits`, 표시 전용 `formatNumber`). Input 문서의 숫자 예시를 NumberFormatInput으로 바꿨습니다.
+
+- [#116](https://github.com/chane81/tide-design-system/pull/116) [`e30fd12`](https://github.com/chane81/tide-design-system/commit/e30fd12349392628e4ebeb21c715e8145f988622) [@chane81](https://github.com/chane81) - 스토리 화면 아래쪽 패널에 예시 코드를 보여 주는 Code 탭을 켰습니다.
+
+- [#116](https://github.com/chane81/tide-design-system/pull/116) [`b0ca817`](https://github.com/chane81/tide-design-system/commit/b0ca8173c8617d95f2f49dff631ca1cc315bfd4f) [@chane81](https://github.com/chane81) - Input·Combobox·NumberFormatInput 문서의 예시 코드에서 감싸는 요소를 뺐습니다. 예시에 쓴 props 값은 Controls에서 보고 바꿀 수 있습니다. 상태 코드나 화면 출력을 보여 주는 예시는 그대로입니다.
+
 ## 0.11.5
 
 ### 수정 (patch)
