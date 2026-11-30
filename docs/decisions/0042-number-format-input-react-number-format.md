@@ -10,7 +10,8 @@
 - **공개 Component는 `NumberFormatInput` 하나.** `mask`가 없으면 숫자 모드, 있으면 패턴 모드다. 모드별 props는 타입 유니온으로 섞이지 않게 막는다(패턴 모드에 `prefix` 등을 주면 타입 오류). `Input`에 prop을 더하지 않는다. `<Input type="number">`는 타입에서 뺀다(숫자는 이 Component가 맡는다, [티켓 07](../progress/number-input/issues/07-input-type-number-removal.md)).
 - **라이브러리 이름은 감싼 안에만 둔다.** `customInput`·`getInputRef`·`valueIsNumericString`·`sourceInfo`·`format`·`thousandSeparator`·`decimalScale`는 밖에 내보내지 않는다. 공개 이름은 `value`·`defaultValue`·`onValueChange`·`size`·`invalid`·`mask`·`decimalPlaces`·`fixedDecimalPlaces`·`allowNegative`·`groupStyle`·`groupSeparator`·`decimalSeparator`·`locale`·`prefix`·`suffix`다.
   - 패턴 prop 이름은 `mask`다. `pattern`은 네이티브 `<input pattern>`(정규식 검증)과 뜻이 달라 겹치지 않게 했고, `format`은 라이브러리 이름이다.
-- **값 콜백:** `onValueChange(value: number | null, formattedValue: string, digits: string)`. 사용자 입력(라이브러리 `source: "event"`, blur 보정 포함)일 때만 부른다. 바깥 `value`가 바뀌어 다시 포맷한 경우는 부르지 않는다.
+- **값 콜백:** `onValueChange(values: { value: number | null; formattedValue: string; digits: string })`. 객체 하나를 넘긴다. 사용자 입력(라이브러리 `source: "event"`, blur 보정 포함)일 때만 부른다. 바깥 `value`가 바뀌어 다시 포맷한 경우는 부르지 않는다.
+  - 2026-11-30 사용자 결정으로 인자 세 개(`value`, `formattedValue`, `digits`)에서 객체 하나로 바꿨다. 필요한 값만 꺼내 쓰게 해 안 쓰는 앞 인자를 적지 않아도 된다. 이전 형태는 함께 지원하지 않는다([티켓 11](../progress/number-input/issues/11-number-format-input-values-object.md)).
   - 숫자 모드 `digits`: 부호 `-`와 소수점 `.`을 포함한 숫자 문자열. 구분자·prefix·suffix는 빠지고, 소수점은 `decimalSeparator`와 상관없이 `.`이다(`"-1234.5"`). 친 중간 상태(`"-"`, `"1."`)도 그대로 온다.
   - 패턴 모드 `digits`: 숫자만(`"01012345678"`). `value`는 `Number(digits)`라 앞자리 0이 빠지고 `Number.MAX_SAFE_INTEGER`를 넘는 자릿수는 정확하지 않다.
 - **제어 `value`:** 숫자 모드는 `number | null`. 패턴 모드는 `number | string | null`이고 문자열은 `digits` 형태다. 앞자리 0을 넘길 방법이 문자열뿐이라 패턴 모드만 넓혔다. 새 prop을 더하지 않아 공개 API가 늘지 않는다.
@@ -34,5 +35,5 @@
 - 쓰는 앱 번들에만 gzip 약 6~7KB가 더해진다(unbundle 빌드).
 - 라이브러리 dist에 `"use client"`가 없어 Tide의 Component 파일이 직접 적는다.
 - 라이브러리는 사용자 `onFocus`를 `setTimeout` 뒤에 부른다(caret 보정 때문). 포커스 스타일은 CSS라 영향이 없다.
-- 폼 제출 값(`name`)은 화면 글자(`"1,234"`)다. 숫자로 제출하려면 앱이 `onValueChange` 값을 쓴다.
+- 폼 제출 값(`name`)은 화면 글자(`"1,234"`)다. 숫자로 제출하려면 앱이 `onValueChange`의 `value`나 `digits`를 쓴다.
 - 라이브러리를 바꿔도 공개 이름은 Tide 것이라 계약은 유지된다.

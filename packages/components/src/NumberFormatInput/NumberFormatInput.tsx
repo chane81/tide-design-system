@@ -21,10 +21,14 @@ export interface NumberFormatInputOwnProps extends NumericFormatOptions {
   /** 처음 값(비제어). `value`와 같은 형태다. */
   defaultValue?: number | string | null;
   /**
-   * 사용자가 값을 바꾸면 부른다. `value`는 숫자(빈 칸 `null`), `formattedValue`는 화면 글자,
+   * 사용자가 값을 바꾸면 객체 하나로 부른다. `value`는 숫자(빈 칸 `null`), `formattedValue`는 화면 글자,
    * `digits`는 숫자만 남긴 문자열이다. 앞자리 0·큰 자릿수(전화·카드번호)는 `digits`를 쓴다.
    */
-  onValueChange?: (value: number | null, formattedValue: string, digits: string) => void;
+  onValueChange?: (values: {
+    value: number | null;
+    formattedValue: string;
+    digits: string;
+  }) => void;
   /** 높이 `sm` 32px, `md` 40px, `lg` 48px. 같은 size의 Input과 같다. 기본값은 `md`다. */
   size?: InputSize;
   /** 오류 상태. `aria-invalid="true"`와 `data-invalid`가 붙는다. Field 값보다 여기 준 값이 이긴다. */
@@ -104,7 +108,11 @@ export function NumberFormatInput({
           ? null
           : Number(values.value);
     lastEmitted.current = { value: next, digits: values.value };
-    onValueChange?.(next, values.formattedValue, values.value);
+    onValueChange?.({
+      value: next,
+      formattedValue: values.formattedValue,
+      digits: values.value,
+    });
   };
 
   const shared = {

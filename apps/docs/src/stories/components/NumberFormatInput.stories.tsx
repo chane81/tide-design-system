@@ -81,7 +81,7 @@ export function Example() {
           suffix="원"
           decimalPlaces={0}
           value={amount}
-          onValueChange={(value, formattedValue, nextDigits) => {
+          onValueChange={({ value, formattedValue, digits: nextDigits }) => {
             setAmount(value);
             setShown(formattedValue);
             setDigits(nextDigits);
@@ -114,7 +114,7 @@ export const Values: Story = {
             suffix="원"
             decimalPlaces={0}
             value={amount}
-            onValueChange={(value, formattedValue, nextDigits) => {
+            onValueChange={({ value, formattedValue, digits: nextDigits }) => {
               setAmount(value);
               setShown(formattedValue);
               setDigits(nextDigits);
@@ -233,7 +233,7 @@ export function Example() {
           mask="###-####-####"
           autoComplete="tel-national"
           value={phone}
-          onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
+          onValueChange={({ digits }) => setPhone(digits)}
         />
       </Field>
       <p>digits: {phone}</p>
@@ -258,7 +258,7 @@ export const LeadingZero: Story = {
             mask="###-####-####"
             autoComplete="tel-national"
             value={phone}
-            onValueChange={(_value, _formattedValue, digits) => setPhone(digits)}
+            onValueChange={({ digits }) => setPhone(digits)}
           />
         </Field>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-body-sm">
@@ -282,7 +282,7 @@ export function Example() {
         <NumberFormatInput
           mask="#### #### #### ####"
           autoComplete="cc-number"
-          onValueChange={(value, _, digits) => setChange([value, digits])}
+          onValueChange={({ value, digits }) => setChange([value, digits])}
         />
       </Field>
       <p>value: {String(change[0])}</p>
@@ -307,7 +307,7 @@ export const CardNumber: Story = {
           <NumberFormatInput
             mask="#### #### #### ####"
             autoComplete="cc-number"
-            onValueChange={(value, _, digits) => setChange([value, digits])}
+            onValueChange={({ value, digits }) => setChange([value, digits])}
           />
         </Field>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-body-sm">

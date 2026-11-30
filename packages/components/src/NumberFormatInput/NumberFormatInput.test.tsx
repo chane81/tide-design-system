@@ -1,4 +1,11 @@
-import { createRef, useState, type ComponentProps, type ReactElement } from "react";
+import {
+  createRef,
+  useState,
+  type ComponentProps,
+  type Dispatch,
+  type ReactElement,
+  type SetStateAction,
+} from "react";
 import { describe, expect, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -9,7 +16,8 @@ import { formatNumber } from "./libs/formatNumber";
 import { NumberFormatInput, type NumberFormatInputProps } from "./NumberFormatInput";
 import type { NumberFormatOptions, NumericFormatOptions } from "./types";
 
-type Change = [value: number | null, formattedValue: string, digits: string];
+type ValueChangeHandler = NonNullable<NumberFormatInputProps["onValueChange"]>;
+type Change = Parameters<ValueChangeHandler>[0];
 
 function Controlled({
   initial = null,
@@ -28,9 +36,9 @@ function Controlled({
         {...props}
         aria-label="금액"
         value={value}
-        onValueChange={(next, formatted, digits) => {
-          changes?.push([next, formatted, digits]);
-          setValue(next);
+        onValueChange={(change) => {
+          changes?.push(change);
+          setValue(change.value);
         }}
       />
       <output data-testid="value">{String(value)}</output>
@@ -104,7 +112,11 @@ describe("숫자 모드", () => {
     await userEvent.click(textbox());
     await userEvent.keyboard("1234567");
     await expect.element(textbox()).toHaveValue("1,234,567");
-    expect(changes.at(-1)).toEqual([1234567, "1,234,567", "1234567"]);
+    expect(changes.at(-1)).toEqual({
+      value: 1234567,
+      formattedValue: "1,234,567",
+      digits: "1234567",
+    });
   });
 
   test("구분자 바로 뒤에서 Backspace를 누르면 앞 숫자를 지운다", async () => {
@@ -123,7 +135,7 @@ describe("숫자 모드", () => {
     await userEvent.click(textbox());
     await userEvent.keyboard("12000");
     await expect.element(textbox()).toHaveValue("₩12,000 원");
-    expect(changes.at(-1)).toEqual([12000, "₩12,000 원", "12000"]);
+    expect(changes.at(-1)).toEqual({ value: 12000, formattedValue: "₩12,000 원", digits: "12000" });
   });
 
   test("decimalPlaces보다 긴 소수는 받지 않고, fixedDecimalPlaces는 blur 때 자리를 채운다", async () => {
@@ -136,7 +148,7 @@ describe("숫자 모드", () => {
     await userEvent.keyboard("7");
     await userEvent.tab();
     await expect.element(textbox()).toHaveValue("7.00");
-    expect(changes.at(-1)).toEqual([7, "7.00", "7.00"]);
+    expect(changes.at(-1)).toEqual({ value: 7, formattedValue: "7.00", digits: "7.00" });
   });
 
   test("decimalPlaces 0이면 소수점을 받지 않는다", async () => {
@@ -161,7 +173,7 @@ describe("숫자 모드", () => {
     await userEvent.tripleClick(textbox());
     await userEvent.keyboard("-");
     await expect.element(textbox()).toHaveValue("-");
-    expect(changes.at(-1)).toEqual([null, "-", "-"]);
+    expect(changes.at(-1)).toEqual({ value: null, formattedValue: "-", digits: "-" });
     await userEvent.keyboard("1200");
     await expect.element(textbox()).toHaveValue("-1,200");
     await expect.element(page.getByTestId("value")).toHaveTextContent("-1200");
@@ -214,7 +226,11 @@ describe("숫자 모드", () => {
     await userEvent.click(textbox());
     await userEvent.keyboard("1234567,5");
     await expect.element(textbox()).toHaveValue("1.234.567,5");
-    expect(changes.at(-1)).toEqual([1234567.5, "1.234.567,5", "1234567.5"]);
+    expect(changes.at(-1)).toEqual({
+      value: 1234567.5,
+      formattedValue: "1.234.567,5",
+      digits: "1234567.5",
+    });
     await expect.element(page.getByRole("textbox", { name: "공백" })).toHaveValue("1 234 567");
   });
 
@@ -234,9 +250,9 @@ describe("패턴 모드", () => {
           aria-label="휴대폰"
           mask={["###-###-####", "###-####-####"]}
           value={digits}
-          onValueChange={(value, formatted, next) => {
-            changes.push([value, formatted, next]);
-            setDigits(next);
+          onValueChange={(change) => {
+            changes.push(change);
+            setDigits(change.digits);
           }}
         />
         <output data-testid="digits">{digits}</output>
@@ -253,7 +269,11 @@ describe("패턴 모드", () => {
     await userEvent.click(phone);
     await userEvent.keyboard("{End}{Backspace}");
     await expect.element(phone).toHaveValue("010-123-4567");
-    expect(changes.at(-1)).toEqual([101234567, "010-123-4567", "0101234567"]);
+    expect(changes.at(-1)).toEqual({
+      value: 101234567,
+      formattedValue: "010-123-4567",
+      digits: "0101234567",
+    });
     await expect.element(page.getByTestId("digits")).toHaveTextContent("0101234567");
 
     await userEvent.keyboard("9");
@@ -341,17 +361,17 @@ describe("패턴 모드", () => {
       <NumberFormatInput
         aria-label="카드"
         mask="#### #### #### ####"
-        onValueChange={(...change) => changes.push(change)}
+        onValueChange={(change) => changes.push(change)}
       />,
     );
     const card = page.getByRole("textbox", { name: "카드" });
     await userEvent.click(card);
     await userEvent.keyboard("9999888877776666");
     await expect.element(card).toHaveValue("9999 8888 7777 6666");
-    const [value, formatted, digits] = changes.at(-1) ?? [];
-    expect(formatted).toBe("9999 8888 7777 6666");
-    expect(digits).toBe("9999888877776666");
-    expect(Number.isSafeInteger(value)).toBe(false);
+    const change = changes.at(-1);
+    expect(change?.formattedValue).toBe("9999 8888 7777 6666");
+    expect(change?.digits).toBe("9999888877776666");
+    expect(Number.isSafeInteger(change?.value)).toBe(false);
   });
 
   test("숫자 모드 옵션은 타입으로 막는다", () => {
@@ -362,6 +382,48 @@ describe("패턴 모드", () => {
     // @ts-expect-error -- type은 text로 고정이다.
     void (<NumberFormatInput type="number" />);
     void (<NumberFormatInput mask="###" value="012" />);
+  });
+});
+
+describe("onValueChange", () => {
+  test.each([
+    {
+      mode: "숫자 모드",
+      props: { suffix: "원" },
+      typed: "1234",
+      values: { value: 1234, formattedValue: "1,234원", digits: "1234" },
+    },
+    {
+      mode: "패턴 모드",
+      props: { mask: "###-####" },
+      typed: "0101234",
+      values: { value: 101234, formattedValue: "010-1234", digits: "0101234" },
+    },
+  ])("$mode: 객체 하나만 받고, 빈 칸이면 value가 null이다", async ({ props, typed, values }) => {
+    const onValueChange = vi.fn<ValueChangeHandler>();
+    await render(<NumberFormatInput {...props} aria-label="금액" onValueChange={onValueChange} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard(typed);
+    await expect.element(textbox()).toHaveValue(values.formattedValue);
+    expect(onValueChange.mock.calls.at(-1)).toEqual([values]);
+
+    await userEvent.clear(textbox());
+    await expect.element(textbox()).toHaveValue("");
+    expect(onValueChange.mock.calls.at(-1)).toEqual([
+      { value: null, formattedValue: "", digits: "" },
+    ]);
+  });
+
+  test("인자를 나눠 받는 처리기는 타입으로 막는다", () => {
+    const handler: NumberFormatInputProps["onValueChange"] = ({ digits }) => void digits;
+    void (<NumberFormatInput onValueChange={handler} />);
+    const setAmount: Dispatch<SetStateAction<number | null>> = () => {};
+    // @ts-expect-error -- 값은 객체 하나로 온다. 숫자 상태 setter를 바로 넘길 수 없다.
+    void (<NumberFormatInput onValueChange={setAmount} />);
+    // @ts-expect-error -- 두 번째 인자는 없다.
+    void (<NumberFormatInput onValueChange={(_: unknown, text: string) => void text} />);
+    // @ts-expect-error -- 세 번째 인자는 없다.
+    void (<NumberFormatInput onValueChange={(_: unknown, __: string, d: string) => void d} />);
   });
 });
 
