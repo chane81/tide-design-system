@@ -591,6 +591,14 @@ describe("suffix와 겹치는 글자", () => {
       digits: "1234",
     },
     {
+      name: "값이 여러 개인 가격 범위",
+      props: { groupStyle: 0, suffix: "원" },
+      text: "1000원 ~ 2000원",
+      want: "10002000원",
+      caret: 9,
+      digits: "10002000",
+    },
+    {
       name: "fr-FR 소수 뒤의 공백",
       props: fr,
       text: "1 234,5 6",
