@@ -27,12 +27,8 @@ const meta = {
       table: { type: { summary: '"sm" | "md" | "lg"' }, defaultValue: { summary: '"md"' } },
     },
     groupStyle: {
-      control: "inline-radio",
-      options: ["thousand", "wan", "none"],
-      table: {
-        type: { summary: '"thousand" | "wan" | "none"' },
-        defaultValue: { summary: '"thousand"' },
-      },
+      control: { type: "number", min: 0, step: 1 },
+      table: { type: { summary: "number" }, defaultValue: { summary: "묶지 않음" } },
     },
     mask: { control: "text", table: { type: { summary: "string | readonly string[]" } } },
     value: { control: false, table: { type: { summary: "number | string | null" } } },
@@ -59,10 +55,10 @@ type Story = StoryObj<typeof meta>;
 // args를 쓰지 않는 story는 Controls를 바꿔도 그대로라 패널을 숨긴다.
 const inAmountField = inField("max-w-sm", { label: "금액" });
 
-/** 기본: 칠 때 바로 천 단위 구분자가 들어간다. */
+/** 금액: groupStyle 3이면 칠 때 바로 천 단위 구분자가 들어간다. */
 export const Basic: Story = {
   name: "기본",
-  args: { suffix: "원", decimalPlaces: 0 },
+  args: { groupStyle: 3, suffix: "원", decimalPlaces: 0 },
   decorators: [inAmountField],
 };
 
@@ -79,6 +75,7 @@ export function Example() {
     <>
       <Field label="금액">
         <NumberFormatInput
+          groupStyle={3}
           suffix="원"
           decimalPlaces={0}
           value={amount}
@@ -112,6 +109,7 @@ export const Values: Story = {
       <div className="flex max-w-sm flex-col gap-2">
         <Field label="금액">
           <NumberFormatInput
+            groupStyle={3}
             suffix="원"
             decimalPlaces={0}
             value={amount}
@@ -149,13 +147,45 @@ export const NumericOptions: Story = {
   render: () => (
     <>
       <Field label="가격" description="prefix">
-        <NumberFormatInput prefix="₩" decimalPlaces={0} defaultValue={15000} />
+        <NumberFormatInput groupStyle={3} prefix="₩" decimalPlaces={0} defaultValue={15000} />
       </Field>
       <Field label="이자율" description="소수 둘째 자리까지, 치는 중에 자리를 채운다">
         <NumberFormatInput suffix="%" decimalPlaces={2} fixedDecimalPlaces defaultValue={3.5} />
       </Field>
       <Field label="손익" description="음수를 받는다">
-        <NumberFormatInput allowNegative suffix="원" decimalPlaces={0} defaultValue={-32000} />
+        <NumberFormatInput
+          groupStyle={3}
+          allowNegative
+          suffix="원"
+          decimalPlaces={0}
+          defaultValue={-32000}
+        />
+      </Field>
+    </>
+  ),
+};
+
+/** 자릿수 묶음: 주지 않으면 묶지 않는다. */
+export const GroupStyle: Story = {
+  name: "자릿수 묶기",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-4">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <>
+      <Field label="묶지 않음" description="groupStyle 없음(기본)">
+        <NumberFormatInput defaultValue={1234567} />
+      </Field>
+      <Field label="세 자리" description="groupStyle: 3">
+        <NumberFormatInput groupStyle={3} defaultValue={1234567} />
+      </Field>
+      <Field label="두 자리" description="groupStyle: 2">
+        <NumberFormatInput groupStyle={2} defaultValue={1234567} />
       </Field>
     </>
   ),
@@ -164,12 +194,12 @@ export const NumericOptions: Story = {
 /** 만 단위 묶음 */
 export const Wan: Story = {
   name: "만 단위",
-  args: { groupStyle: "wan", defaultValue: 123456789, suffix: "원", decimalPlaces: 0 },
+  args: { groupStyle: 4, defaultValue: 123456789, suffix: "원", decimalPlaces: 0 },
   argTypes: { defaultValue: { control: "number" } },
   decorators: [inAmountField],
 };
 
-/** locale 구분자. 직접 준 구분자가 이긴다. */
+/** locale 구분자. 묶으려면 groupStyle도 준다. 직접 준 구분자가 이긴다. */
 export const Locale: Story = {
   name: "locale",
   parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
@@ -183,13 +213,18 @@ export const Locale: Story = {
   render: () => (
     <>
       <Field label="Betrag" description="locale: de-DE">
-        <NumberFormatInput locale="de-DE" suffix=" €" defaultValue={1234567.5} />
+        <NumberFormatInput groupStyle={3} locale="de-DE" suffix=" €" defaultValue={1234567.5} />
       </Field>
       <Field label="Montant" description="locale: fr-FR">
-        <NumberFormatInput locale="fr-FR" defaultValue={1234567.5} />
+        <NumberFormatInput groupStyle={3} locale="fr-FR" defaultValue={1234567.5} />
       </Field>
       <Field label="수량" description="groupSeparator: 공백 한 칸">
-        <NumberFormatInput groupSeparator=" " decimalPlaces={0} defaultValue={1234567} />
+        <NumberFormatInput
+          groupStyle={3}
+          groupSeparator=" "
+          decimalPlaces={0}
+          defaultValue={1234567}
+        />
       </Field>
     </>
   ),
@@ -327,9 +362,9 @@ const displayOnlyCode = `import { formatNumber } from "@tide-design/components";
 export function Example() {
   return (
     <ul>
-      <li>{formatNumber(1234000, { suffix: "원" })}</li>
+      <li>{formatNumber(1234000, { groupStyle: 3, suffix: "원" })}</li>
       <li>{formatNumber("01012345678", { mask: "###-####-####" })}</li>
-      <li>{formatNumber(123456789, { groupStyle: "wan", suffix: "원" })}</li>
+      <li>{formatNumber(123456789, { groupStyle: 4, suffix: "원" })}</li>
       <li>{formatNumber("0311234567", { mask: "###-###-####" })}</li>
     </ul>
   );
@@ -354,12 +389,12 @@ export const DisplayOnly: Story = {
       <TableBody>
         <TableRow>
           <TableHeaderCell scope="row">기본</TableHeaderCell>
-          <TableCell>{formatNumber(1234000, { suffix: "원" })}</TableCell>
+          <TableCell>{formatNumber(1234000, { groupStyle: 3, suffix: "원" })}</TableCell>
           <TableCell>{formatNumber("01012345678", { mask: "###-####-####" })}</TableCell>
         </TableRow>
         <TableRow>
           <TableHeaderCell scope="row">만 단위</TableHeaderCell>
-          <TableCell>{formatNumber(123456789, { groupStyle: "wan", suffix: "원" })}</TableCell>
+          <TableCell>{formatNumber(123456789, { groupStyle: 4, suffix: "원" })}</TableCell>
           <TableCell>{formatNumber("0311234567", { mask: "###-###-####" })}</TableCell>
         </TableRow>
       </TableBody>
@@ -380,9 +415,9 @@ export const Sizes: Story = {
   ],
   render: () => (
     <>
-      <NumberFormatInput size="sm" aria-label="sm 금액" defaultValue={1000} />
-      <NumberFormatInput size="md" aria-label="md 금액" defaultValue={1000} />
-      <NumberFormatInput size="lg" aria-label="lg 금액" defaultValue={1000} />
+      <NumberFormatInput size="sm" groupStyle={3} aria-label="sm 금액" defaultValue={1000} />
+      <NumberFormatInput size="md" groupStyle={3} aria-label="md 금액" defaultValue={1000} />
+      <NumberFormatInput size="lg" groupStyle={3} aria-label="lg 금액" defaultValue={1000} />
     </>
   ),
 };
@@ -400,7 +435,7 @@ export const Invalid: Story = {
   ],
   render: () => (
     <Field label="송금 금액" error="1,000원 이상 입력하세요." invalid>
-      <NumberFormatInput suffix="원" decimalPlaces={0} defaultValue={500} />
+      <NumberFormatInput groupStyle={3} suffix="원" decimalPlaces={0} defaultValue={500} />
     </Field>
   ),
 };
@@ -408,7 +443,7 @@ export const Invalid: Story = {
 /** 비활성 */
 export const Disabled: Story = {
   name: "비활성",
-  args: { disabled: true, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
+  args: { disabled: true, groupStyle: 3, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
   argTypes: { defaultValue: { control: "number" } },
   decorators: [inAmountField],
 };
@@ -416,7 +451,7 @@ export const Disabled: Story = {
 /** 읽기 전용: 포커스와 복사는 되고 값은 바꿀 수 없다. */
 export const ReadOnly: Story = {
   name: "읽기 전용",
-  args: { readOnly: true, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
+  args: { readOnly: true, groupStyle: 3, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
   argTypes: { defaultValue: { control: "number" } },
   decorators: [inAmountField],
 };

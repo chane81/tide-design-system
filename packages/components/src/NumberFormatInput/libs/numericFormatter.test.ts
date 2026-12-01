@@ -24,10 +24,16 @@ const numbers: NumericFormatOptions[] = [
 ];
 const groups: NumericFormatOptions[] = [
   {},
-  { groupStyle: "wan" },
-  { groupStyle: "none" },
+  { groupStyle: 0 },
+  { groupStyle: 2 },
+  { groupStyle: 3 },
+  { groupStyle: 4 },
+  { groupStyle: 5 },
+  { groupStyle: 2.5 },
   { locale: "de-DE" },
+  { groupStyle: 3, locale: "de-DE" },
   { groupSeparator: " ", decimalSeparator: "," },
+  { groupStyle: 3, groupSeparator: " ", decimalSeparator: "," },
 ];
 const signs: NumericFormatOptions[] = [{}, { allowNegative: true }];
 const grid = affixes.flatMap((affix) =>
@@ -81,7 +87,7 @@ describe("formatNumber와 입력 칸의 처음 글자", () => {
   });
 
   it("prefix 안의 .을 소수점 ,와 함께 쓰면 입력 칸의 prefix가 깨진다", () => {
-    const options = { prefix: "Rs.", groupSeparator: " ", decimalSeparator: "," };
+    const options = { groupStyle: 3, prefix: "Rs.", groupSeparator: " ", decimalSeparator: "," };
     expect(formatNumber(0, options)).toBe("Rs.0");
     expect(shown(0, options)).toBe("Rs0.");
   });

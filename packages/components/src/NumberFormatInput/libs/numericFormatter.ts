@@ -2,19 +2,12 @@ import { maskitoTransform, type MaskitoOptions, type MaskitoPreprocessor } from 
 import { maskitoNumber, type MaskitoNumberParams } from "@maskito/kit";
 
 import type { NumberFormatter, NumericFormatOptions } from "../types";
-import { toLibraryNumericOptions, toNumericString } from "./numericFormat";
-
-/** 만 단위로 묶는다(`1234567` → `123`, `4567`). */
-const wanGroups = (digits: string): readonly string[] =>
-  digits.match(/\d{1,4}(?=(?:\d{4})*$)/g) ?? [];
+import { resolveSeparators, toNumericString } from "./numericFormat";
+import { splitDigits } from "./splitDigits";
 
 /** 숫자 모드 포맷 규칙. 구분자는 `formatNumber`와 같은 방법으로 고른다. */
 export function createNumericFormatter(options: NumericFormatOptions): NumberFormatter {
-  const separators = toLibraryNumericOptions(options);
-  const decimal = separators.decimalSeparator ?? ".";
-  const group =
-    typeof separators.thousandSeparator === "string" ? separators.thousandSeparator : "";
-  const decimalKeys = separators.allowedDecimalSeparators ?? [decimal];
+  const { groupSize, group, decimal, decimalKeys } = resolveSeparators(options);
   const prefix = options.prefix ?? "";
   const suffix = options.suffix ?? "";
   const allowNegative = options.allowNegative ?? false;
@@ -24,6 +17,8 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
     prefix,
     postfix: suffix,
     thousandSeparator: group,
+    // prefix의 글자가 섞여 올 수 있어 Maskito 기본 묶음처럼 끝에 이어진 숫자만 쓴다.
+    thousandSeparatorPattern: (integer) => splitDigits(/\d*$/.exec(integer)?.[0] ?? "", groupSize),
     decimalSeparator: decimal,
     decimalPseudoSeparators: decimalKeys.filter((key) => key !== decimal),
     maximumFractionDigits: decimalPlaces ?? Infinity,
@@ -31,7 +26,6 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
     minusSign: "-",
     negativePattern: "minusFirst",
     ...(allowNegative ? {} : { min: 0 }),
-    ...(options.groupStyle === "wan" ? { thousandSeparatorPattern: wanGroups } : {}),
   };
 
   /** prefix·suffix를 뺀 숫자 부분. prefix·suffix 안의 점을 소수점으로 보지 않으려고 쓴다. */

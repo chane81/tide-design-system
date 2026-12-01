@@ -173,7 +173,7 @@ _Avoid_: Dropdown(Menu와 혼동), Picker, 네이티브 select(모양을 Tide가
 _Avoid_: Autocomplete(자유 입력을 받는 것으로 읽힘), Typeahead(Menu·Select의 글자 이동과 혼동), Search(검색 결과 화면과 혼동)
 
 **NumberFormatInput (숫자 포맷 입력)**:
-칠 때 바로 구분자·틀을 넣어 보여 주는 숫자 입력(`<input type="text">`). `mask`가 없으면 **숫자 모드**(천 단위·만 단위 묶음, locale 구분자, prefix·suffix, 소수 자릿수, 음수)이고, `mask`가 있으면 **패턴 모드**(전화·카드번호처럼 `#` 자리에 숫자를 채우는 틀, 배열이면 자릿수에 맞는 틀)다. 값은 `onValueChange({ value, formattedValue, digits })`처럼 객체 하나로 받는다. `digits`는 숫자만 남긴 문자열이라 앞자리 0·큰 자릿수가 그대로다. 숫자는 이 Component로만 입력하고 `<Input type="number">`는 쓰지 않는다. 증감 버튼은 없다. 같은 옵션으로 글자만 만드는 함수는 `formatNumber`다(ADR 0042).
+칠 때 바로 구분자·틀을 넣어 보여 주는 숫자 입력(`<input type="text">`). `mask`가 없으면 **숫자 모드**(`groupStyle` 자릿수로 묶기(기본은 묶지 않음), locale 구분자, prefix·suffix, 소수 자릿수, 음수)이고, `mask`가 있으면 **패턴 모드**(전화·카드번호처럼 `#` 자리에 숫자를 채우는 틀, 배열이면 자릿수에 맞는 틀)다. 값은 `onValueChange({ value, formattedValue, digits })`처럼 객체 하나로 받는다. `digits`는 숫자만 남긴 문자열이라 앞자리 0·큰 자릿수가 그대로다. 숫자는 이 Component로만 입력하고 `<Input type="number">`는 쓰지 않는다. 증감 버튼은 없다. 같은 옵션으로 글자만 만드는 함수는 `formatNumber`다(ADR 0042, 0044).
 _Avoid_: NumberField·NumericInput(증감 버튼이 있는 spinbutton으로 읽힘), MaskedInput, PatternInput, format(라이브러리 prop 이름)
 
 **Tooltip (툴팁)**:

@@ -1,5 +1,7 @@
 # NumberFormatInput의 입력 처리를 Maskito로 바꾼다
 
+> **ADR 0044로 일부 대체됨(2026-12-01)**: [`groupStyle`은 묶을 자릿수를 숫자로 받고, 기본은 묶지 않는다](0044-number-format-group-digits.md). `formatNumber`는 소수 자릿수와 부호만 react-number-format에 맡기고 묶기는 Tide가 한다. 천 단위 쉼표가 있는 아래 예시는 `groupStyle`이 `3`일 때의 결과이고, 처음 글자를 비교하는 옵션은 440개로 늘었다.
+
 근거 원칙: ① 접근성이 미려함보다 우선한다, ③ 단순함이 유연함보다 우선한다
 
 [ADR 0042](0042-number-format-input-react-number-format.md)의 「입력 처리에 react-number-format을 쓴다」를 대체한다(2026-11-30 사용자 결정, [티켓 20](../progress/number-input/issues/20-number-format-input-maskito.md)). 공개 Component 하나, 공개 prop 이름, 콜백 형태, `formatNumber`는 ADR 0042 그대로다.
