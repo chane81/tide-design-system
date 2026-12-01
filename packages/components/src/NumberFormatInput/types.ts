@@ -1,4 +1,4 @@
-import type { MaskitoOptions } from "@maskito/core";
+import type { MaskitoElement, MaskitoOptions } from "@maskito/core";
 
 /** 숫자 모드 포맷 옵션. `NumberFormatInput`과 `formatNumber`가 같은 옵션으로 같은 글자를 만든다. */
 export interface NumericFormatOptions {
@@ -46,6 +46,8 @@ export type NumberFormatOptions =
 export interface NumberFormatter {
   /** Maskito 설정. 숫자 모드의 preprocessor는 상태를 가져 입력 칸마다 새로 만들어야 한다. */
   readonly maskOptions: MaskitoOptions;
+  /** 커서를 숫자 범위로 옮긴다. 커서를 제한하지 않는 칸에는 없다. */
+  readonly limitCaret?: ((element: MaskitoElement) => void) | undefined;
   /** `digits` 형태의 문자열(소수점 `.`)을 화면 글자로 바꾼다. */
   readonly format: (digits: string) => string;
   /** 화면 글자를 `digits`로 바꾼다. */

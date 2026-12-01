@@ -41,6 +41,8 @@ interface NumberTextOptions {
 export interface NumberText {
   /** 입력 칸에 넘길 글자. 조합 중에는 조합 중인 글자다. */
   readonly text: string;
+  /** 조합 중인 글자를 보여 주는지 */
+  readonly isDraft: boolean;
   /** 마지막으로 확정한 화면 글자 */
   readonly committedText: RefObject<string>;
   readonly onCompositionChange: (composing: boolean) => void;
@@ -108,6 +110,7 @@ export function useNumberText({
 
   return {
     text: draft ?? state.text,
+    isDraft: draft !== null,
     committedText,
     onCompositionChange,
     onInput: (event) => {

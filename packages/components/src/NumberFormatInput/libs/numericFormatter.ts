@@ -2,14 +2,22 @@ import { maskitoTransform, type MaskitoOptions, type MaskitoPreprocessor } from 
 import { maskitoNumber, type MaskitoNumberParams } from "@maskito/kit";
 
 import type { NumberFormatter, NumericFormatOptions } from "../types";
+import { createCaretGuard } from "./caretGuard";
 import { resolveSeparators, toNumericString } from "./numericFormat";
 import { splitDigits } from "./splitDigits";
+
+/** mask가 늘 버리는 글자. fixed는 넣는 글자 수만큼 덮어쓰므로 글자를 지우지 않고 이 글자로 바꾼다(ADR 0043). */
+const REJECTED = "\0";
+
+/** 대소문자·전각·호환 글자를 같게 본다(`M2`, `㎡`). */
+const fold = (text: string): string => text.normalize("NFKC").toLowerCase();
 
 /** 숫자 모드 포맷 규칙. 구분자는 `formatNumber`와 같은 방법으로 고른다. */
 export function createNumericFormatter(options: NumericFormatOptions): NumberFormatter {
   const { groupSize, group, decimal, decimalKeys } = resolveSeparators(options);
   const prefix = options.prefix ?? "";
   const suffix = options.suffix ?? "";
+  const foldedSuffix = fold(suffix);
   const allowNegative = options.allowNegative ?? false;
   const { decimalPlaces } = options;
 
@@ -70,10 +78,73 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
     return { elementState: { value: elementState.value, selection: [to, to] }, data: "" };
   };
 
+  /** 글자 앞에 온 suffix 조각의 길이. 숫자나 공백만으로는 조각으로 보지 않고, 이어진 숫자 중간에서 끊지 않는다. */
+  const suffixPartLength = (text: string): number => {
+    const first = text.charAt(0);
+    if (/[0-9０-９-]/.test(first) || decimalKeys.includes(first)) return 0;
+    let length = 0;
+    while (length < text.length && foldedSuffix.includes(fold(text.slice(0, length + 1)))) {
+      length += 1;
+    }
+    const part = text.slice(0, length);
+    const whole = /^[0-9０-９]/.test(text.slice(length)) ? part.replace(/[0-9０-９]+$/, "") : part;
+
+    return whole.trim() === "" ? 0 : whole.length;
+  };
+
+  /** 넣는 글자에서 suffix 조각을 가린다. Maskito가 suffix의 점과 숫자를 값으로 읽기 전에 해야 한다. */
+  const hideSuffix: MaskitoPreprocessor = ({ elementState, data }, actionType) => {
+    if (actionType !== "insert" || suffix === "") return { elementState, data };
+    let body = data.slice(0, numberRange(data)[0]);
+    let isHidden = false;
+    while (body.length < data.length) {
+      const rest = data.slice(body.length);
+      const length = suffixPartLength(rest);
+      isHidden ||= length > 0;
+      // suffix 뒤의 점은 바로 뒤에 숫자가 없으면 문장 부호다(`1234 m2.`).
+      const isPunctuation =
+        isHidden && decimalKeys.includes(rest.charAt(0)) && !/^.[0-9０-９]/.test(rest);
+      body += length > 0 || isPunctuation ? REJECTED.repeat(length || 1) : rest.charAt(0);
+    }
+
+    return { elementState, data: body };
+  };
+
+  const numberMask = maskitoNumber({ ...params, postfix: "" }).mask as RegExp;
+
+  /**
+   * mask는 숫자 사이의 글자가 suffix에도 있으면(공백 등) suffix로 받고 뒤 숫자를 버린다. 그래서 숫자에 쓸 수 없는 글자를 가린다.
+   * Maskito가 prefix·suffix를 빼고 점과 부호를 정리한 뒤에 해야 한다.
+   */
+  const keepNumber: MaskitoPreprocessor = ({ elementState, data }, actionType) => {
+    const { value, selection } = elementState;
+    if (actionType !== "insert" || suffix === "") return { elementState, data };
+    let accepted = value.slice(0, selection[0]);
+    const body = Array.from(data, (char) => {
+      if (!numberMask.test(accepted + char)) return REJECTED.repeat(char.length);
+      accepted += char;
+
+      return char;
+    }).join("");
+
+    return { elementState, data: body };
+  };
+
+  // prefix가 없으면 부호 앞에도 커서를 둘 수 있다.
+  const caretGuard =
+    prefix === "" && suffix === ""
+      ? undefined
+      : createCaretGuard((value) => {
+          const [start, end] = numberRange(value);
+
+          return [prefix === "" ? 0 : start, end];
+        });
+
   const base = maskitoNumber(params);
   const maskOptions: MaskitoOptions = {
     ...base,
-    preprocessors: [singleDecimal, ...(base.preprocessors ?? [])],
+    plugins: [...(base.plugins ?? []), ...(caretGuard ? [caretGuard.plugin] : [])],
+    preprocessors: [singleDecimal, hideSuffix, ...(base.preprocessors ?? []), keepNumber],
     postprocessors: [
       ...(base.postprocessors ?? []),
       // prefix·suffix는 값이 있을 때만 보인다.
@@ -83,6 +154,7 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
 
   return {
     maskOptions,
+    limitCaret: caretGuard?.limitCaret,
     parse,
     // Maskito 숫자 설정은 처음 한 번만 쓰는 상태를 가져 포맷할 때마다 새로 만든다.
     format: (digits) => {

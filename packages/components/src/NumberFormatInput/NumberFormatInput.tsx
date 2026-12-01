@@ -1,6 +1,6 @@
 "use client";
 import { useMaskito } from "@maskito/react";
-import { useMemo, type ComponentProps, type ReactElement } from "react";
+import { useLayoutEffect, useMemo, useRef, type ComponentProps, type ReactElement } from "react";
 import { mergeRefs } from "react-aria";
 
 import type { InputSize } from "../_internal/constants/inputClass";
@@ -93,7 +93,7 @@ export function NumberFormatInput({
   }, [formatterKey]);
 
   const text = useNumberText({ formatter, formatterKey, value, defaultValue, onValueChange });
-  const { committedText, onCompositionChange } = text;
+  const { committedText, isDraft, onCompositionChange } = text;
   const maskitoOptions = useMemo(
     () => ({
       ...formatter.maskOptions,
@@ -109,7 +109,16 @@ export function NumberFormatInput({
     [formatter, committedText, onCompositionChange],
   );
   const maskitoRef = useMaskito({ options: maskitoOptions });
-  const mergedRef = useMemo(() => mergeRefs<HTMLInputElement>(ref, maskitoRef), [ref, maskitoRef]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const mergedRef = useMemo(
+    () => mergeRefs<HTMLInputElement>(ref, maskitoRef, inputRef),
+    [ref, maskitoRef],
+  );
+  // WebKit은 코드로 값을 바꿔 커서가 끝으로 가도 selectionchange를 보내지 않는다.
+  useLayoutEffect(() => {
+    const element = inputRef.current;
+    if (!isDraft && element?.matches(":focus")) formatter.limitCaret?.(element);
+  }, [formatter, isDraft, text.text]);
 
   return (
     <Input
