@@ -14,7 +14,7 @@ interface Emit extends Change {
 const textbox = () => page.getByRole("textbox", { name: "금액" });
 const input = () => textbox().element() as HTMLInputElement;
 
-/** 부모가 받은 값을 그대로 돌려주는 제어 입력. `delay`를 주면 그만큼 늦게 돌려준다. */
+/** 부모가 받은 값을 그대로 돌려주는 제어 입력. 숫자 모드는 세 자리씩 묶는다. `delay`를 주면 그만큼 늦게 돌려준다. */
 function Echo({
   emits,
   initial = null,
@@ -31,6 +31,7 @@ function Echo({
   return (
     <NumberFormatInput
       {...({
+        ...(isMask ? {} : { groupStyle: 3 }),
         ...props,
         "aria-label": "금액",
         value,
@@ -70,6 +71,7 @@ function ResetParent({
         {...({
           "aria-label": "금액",
           mask,
+          ...(mask === undefined ? { groupStyle: 3 } : {}),
           value,
           onValueChange: (change: Change) => {
             const next = mask === undefined ? change.value : change.digits;

@@ -4,22 +4,38 @@ import { formatNumber } from "./formatNumber";
 
 describe("formatNumber 숫자 모드", () => {
   it.each([
-    [1234567, {}, "1,234,567"],
-    [1234.5, { prefix: "₩", suffix: " 원" }, "₩1,234.5 원"],
+    [1234567, {}, "1234567"],
+    [1234567, { groupStyle: 3 }, "1,234,567"],
+    [1234.5, { groupStyle: 3, prefix: "₩", suffix: " 원" }, "₩1,234.5 원"],
     [1.005, { decimalPlaces: 2 }, "1.01"],
     [1.236, { decimalPlaces: 2 }, "1.24"],
     [7, { decimalPlaces: 2, fixedDecimalPlaces: true }, "7.00"],
-    [-1200, { allowNegative: true }, "-1,200"],
-    [-1200, {}, "1,200"],
-    [123456789, { groupStyle: "wan" }, "1,2345,6789"],
-    [1234567, { groupStyle: "none" }, "1234567"],
-    [1234567.5, { locale: "de-DE" }, "1.234.567,5"],
-    [1234567, { locale: "de-DE", groupSeparator: " " }, "1 234 567"],
-    [1e21, {}, "1,000,000,000,000,000,000,000"],
+    [-1200, { groupStyle: 3, allowNegative: true }, "-1,200"],
+    [-1200, { groupStyle: 3 }, "1,200"],
+    [123456789, { groupStyle: 2 }, "1,23,45,67,89"],
+    [123456789, { groupStyle: 4 }, "1,2345,6789"],
+    [123456789, { groupStyle: 5 }, "1234,56789"],
+    [1234567.5, { locale: "de-DE" }, "1234567,5"],
+    [1234567, { groupSeparator: " " }, "1234567"],
+    [1234567.5, { groupStyle: 3, locale: "de-DE" }, "1.234.567,5"],
+    [1234567, { groupStyle: 3, locale: "de-DE", groupSeparator: " " }, "1 234 567"],
+    [1e21, { groupStyle: 3 }, "1,000,000,000,000,000,000,000"],
     [0.0000001, {}, "0.0000001"],
-    ["12345678901234567890", {}, "12,345,678,901,234,567,890"],
+    ["12345678901234567890", { groupStyle: 3 }, "12,345,678,901,234,567,890"],
+    [1234567.5, { groupStyle: 3, prefix: "제2 ", suffix: " 1234호" }, "제2 1,234,567.5 1234호"],
+    [1234567.5, { groupStyle: 3, prefix: "Rs.", suffix: " U.S." }, "Rs.1,234,567.5 U.S."],
+    [-1234.5, { groupStyle: 2, allowNegative: true, prefix: "12345." }, "-12345.12,34.5"],
+    [1234.5678, { groupStyle: 3 }, "1,234.5678"],
+    [1234, { groupStyle: 3, decimalPlaces: 2, fixedDecimalPlaces: true }, "1,234.00"],
+    ["0012345", { groupStyle: 3 }, "0012,345"],
+    ["-", { groupStyle: 3, allowNegative: true, prefix: "₩" }, "-"],
+    ["1234.", { groupStyle: 3, suffix: "원" }, "1,234.원"],
   ] as const)("%s, %j → %s", (value, options, expected) => {
     expect(formatNumber(value, options)).toBe(expected);
+  });
+
+  it.each([0, -3, 2.5, Number.NaN, Infinity])("groupStyle이 %s이면 묶지 않는다", (groupStyle) => {
+    expect(formatNumber(1234567, { groupStyle })).toBe("1234567");
   });
 
   it("빈 값은 빈 문자열이다", () => {

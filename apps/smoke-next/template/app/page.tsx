@@ -133,7 +133,7 @@ export default function Page() {
         </Field>
         {/* NumberFormatInput은 Field context를 읽는 client Component다. 숫자 모드와 패턴 모드를 함께 쓴다. */}
         <Field label="금액">
-          <NumberFormatInput name="amount" defaultValue={1234567} suffix="원" />
+          <NumberFormatInput name="amount" groupStyle={3} defaultValue={1234567} suffix="원" />
         </Field>
         <Field label="휴대폰">
           <NumberFormatInput name="phone" mask={["###-###-####", "###-####-####"]} />
@@ -234,7 +234,7 @@ export default function Page() {
           <TableRow>
             <TableHeaderCell scope="row">기본</TableHeaderCell>
             {/* formatNumber는 "use client"가 없는 함수라 서버 컴포넌트에서 부른다. */}
-            <TableCell>{formatNumber(10000, { suffix: "원" })}</TableCell>
+            <TableCell>{formatNumber(10000, { groupStyle: 3, suffix: "원" })}</TableCell>
           </TableRow>
         </TableBody>
       </Table>

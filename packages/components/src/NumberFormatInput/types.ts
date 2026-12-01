@@ -1,8 +1,5 @@
 import type { MaskitoOptions } from "@maskito/core";
 
-/** 숫자를 몇 자리씩 묶는지. `thousand` 1,234,567 · `wan` 123,4567(만 단위) · `none` 묶지 않음. */
-export type NumberGroupStyle = "thousand" | "wan" | "none";
-
 /** 숫자 모드 포맷 옵션. `NumberFormatInput`과 `formatNumber`가 같은 옵션으로 같은 글자를 만든다. */
 export interface NumericFormatOptions {
   /** 숫자 앞에 붙는 글자(예: `"₩"`). 값이 있을 때만 보인다. */
@@ -18,13 +15,13 @@ export interface NumericFormatOptions {
   fixedDecimalPlaces?: boolean;
   /** 음수(`-`)를 받는다. 기본값 `false`. */
   allowNegative?: boolean;
-  /** 자릿수 묶음 방식. 기본값 `thousand`. */
-  groupStyle?: NumberGroupStyle;
-  /** 묶음 구분자. 기본값은 `locale`의 구분자, `locale`이 없으면 `","`. */
+  /** 정수를 몇 자리씩 묶을지(`3` → `1,234,567`, `4` → `123,4567`). 기본값은 묶지 않음. 양의 정수가 아니면 묶지 않는다. */
+  groupStyle?: number;
+  /** 묶음 구분자. `groupStyle`을 줄 때만 보인다. 기본값은 `locale`의 구분자, `locale`이 없으면 `","`. */
   groupSeparator?: string;
   /** 소수점 글자. 기본값은 `locale`의 소수점, `locale`이 없으면 `"."`. */
   decimalSeparator?: string;
-  /** 구분자 기본값을 가져올 BCP 47 locale(예: `"de-DE"`). 묶음 방식은 바꾸지 않는다. */
+  /** 구분자 기본값을 가져올 BCP 47 locale(예: `"de-DE"`). 소수점은 늘 적용되고, 묶으려면 `groupStyle`도 준다. */
   locale?: string;
 }
 

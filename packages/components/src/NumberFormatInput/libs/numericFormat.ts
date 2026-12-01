@@ -1,19 +1,14 @@
-import type { NumericFormatProps } from "react-number-format";
-
 import type { NumericFormatOptions } from "../types";
 
-type LibraryNumericOptions = Pick<
-  NumericFormatProps,
-  | "prefix"
-  | "suffix"
-  | "decimalScale"
-  | "fixedDecimalScale"
-  | "allowNegative"
-  | "thousandSeparator"
-  | "thousandsGroupStyle"
-  | "decimalSeparator"
-  | "allowedDecimalSeparators"
->;
+export interface NumberSeparators {
+  /** 묶을 자릿수. `0`이면 묶지 않는다. */
+  readonly groupSize: number;
+  /** 묶음 구분자. 묶지 않으면 빈 문자열이다. */
+  readonly group: string;
+  readonly decimal: string;
+  /** 소수점으로 받는 글자 */
+  readonly decimalKeys: readonly string[];
+}
 
 function localeSeparators(locale: string | undefined): { group: string; decimal: string } {
   if (locale === undefined) return { group: ",", decimal: "." };
@@ -25,24 +20,20 @@ function localeSeparators(locale: string | undefined): { group: string; decimal:
   };
 }
 
-/** Tide 옵션을 react-number-format 옵션으로 바꾼다. */
-export function toLibraryNumericOptions(options: NumericFormatOptions): LibraryNumericOptions {
+/** 묶을 자릿수와 구분자를 정한다. 입력 칸과 `formatNumber`가 함께 쓴다. */
+export function resolveSeparators(options: NumericFormatOptions): NumberSeparators {
   const separators = localeSeparators(options.locale);
   const groupSeparator = options.groupSeparator ?? separators.group;
-  const decimalSeparator = options.decimalSeparator ?? separators.decimal;
-  const groupStyle = options.groupStyle ?? "thousand";
+  const decimal = options.decimalSeparator ?? separators.decimal;
+  const groupStyle = options.groupStyle ?? 0;
+  const groupSize = Number.isInteger(groupStyle) && groupStyle > 0 ? groupStyle : 0;
 
   return {
-    prefix: options.prefix,
-    suffix: options.suffix,
-    decimalScale: options.decimalPlaces,
-    fixedDecimalScale: options.fixedDecimalPlaces ?? false,
-    allowNegative: options.allowNegative ?? false,
-    thousandSeparator: groupStyle === "none" ? false : groupSeparator,
-    thousandsGroupStyle: groupStyle,
-    decimalSeparator,
-    // 묶음 구분자와 같은 글자는 소수점으로 받지 않는다(예: de-DE의 ".").
-    allowedDecimalSeparators: [decimalSeparator, "."].filter((char) => char !== groupSeparator),
+    groupSize,
+    group: groupSize === 0 ? "" : groupSeparator,
+    decimal,
+    // 묶지 않을 때도 묶음 구분자와 같은 글자는 소수점으로 받지 않는다(예: de-DE의 ".").
+    decimalKeys: [decimal, "."].filter((char) => char !== groupSeparator),
   };
 }
 

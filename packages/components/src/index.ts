@@ -11,7 +11,6 @@ export {
   NumberFormatInput,
   type NumberFormatInputOwnProps,
   type NumberFormatInputProps,
-  type NumberGroupStyle,
 } from "./NumberFormatInput/index";
 export { formatNumber } from "./NumberFormatInput/libs/formatNumber";
 export type {
