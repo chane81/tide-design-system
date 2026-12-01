@@ -1087,9 +1087,11 @@ describe("커서 범위", () => {
 
   test("칸의 양 끝을 클릭하거나 코드로 옮긴 커서는 숫자 범위로 돌아온다", async () => {
     await render(<Echo emits={[]} initial={12} {...both} />);
-    await userEvent.click(textbox(), { position: { x: input().clientWidth - 3, y: 10 } });
+    // macOS의 Chromium은 글자 줄보다 위를 클릭하면 커서를 맨 앞에 두므로 세로 가운데를 클릭한다.
+    const y = input().clientHeight / 2;
+    await userEvent.click(textbox(), { position: { x: input().clientWidth - 3, y } });
     await expect.poll(caret).toEqual([4, 4]);
-    await userEvent.click(textbox(), { position: { x: 2, y: 10 } });
+    await userEvent.click(textbox(), { position: { x: 2, y } });
     await expect.poll(caret).toEqual([2, 2]);
     input().setSelectionRange(6, 6);
     await expect.poll(caret).toEqual([4, 4]);
