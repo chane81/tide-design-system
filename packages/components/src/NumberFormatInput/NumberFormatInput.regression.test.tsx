@@ -424,7 +424,7 @@ describe("suffix와 겹치는 글자", () => {
   const fixed = { suffix: " USD", decimalPlaces: 2, fixedDecimalPlaces: true };
   const fr = { locale: "fr-FR", suffix: " €" };
 
-  test.each<{
+  interface PasteCase {
     name: string;
     props: NumberFormatInputProps;
     initial?: number;
@@ -433,7 +433,36 @@ describe("suffix와 겹치는 글자", () => {
     want: string;
     caret: number;
     digits: string;
-  }>([
+  }
+
+  const expectPaste = async ({
+    props,
+    initial = null,
+    at = 0,
+    text,
+    want,
+    caret,
+    digits,
+  }: Omit<PasteCase, "initial"> & { initial?: number | null }): Promise<void> => {
+    const emits: Emit[] = [];
+    await render(
+      <div>
+        <input aria-label="복사할 값" />
+        <Echo emits={emits} initial={initial} {...props} />
+      </div>,
+    );
+    await pasteAt(at, text);
+    await expect.element(textbox()).toHaveValue(want);
+    expect([input().selectionStart, input().selectionEnd]).toEqual([caret, caret]);
+    const change = { value: Number(digits), formattedValue: want, digits, shown: want };
+    expect(emits).toEqual([change]);
+
+    input().blur();
+    await expect.element(textbox()).toHaveValue(want);
+    expect(emits).toEqual([change]);
+  };
+
+  test.each<PasteCase>([
     {
       name: "묶지 않는 USD",
       props: usd,
@@ -619,27 +648,179 @@ describe("suffix와 겹치는 글자", () => {
       caret: 3,
       digits: "1562.34",
     },
-  ])(
-    "$name: 붙여넣은 숫자가 잘리지 않고 커서가 맞으며 한 번만 알린다",
-    async ({ props, initial = null, at = 0, text, want, caret, digits }) => {
-      const emits: Emit[] = [];
-      await render(
-        <div>
-          <input aria-label="복사할 값" />
-          <Echo emits={emits} initial={initial} {...props} />
-        </div>,
-      );
-      await pasteAt(at, text);
-      await expect.element(textbox()).toHaveValue(want);
-      expect([input().selectionStart, input().selectionEnd]).toEqual([caret, caret]);
-      const change = { value: Number(digits), formattedValue: want, digits, shown: want };
-      expect(emits).toEqual([change]);
+  ])("$name: 붙여넣은 숫자가 잘리지 않고 커서가 맞으며 한 번만 알린다", expectPaste);
 
-      input().blur();
-      await expect.element(textbox()).toHaveValue(want);
-      expect(emits).toEqual([change]);
+  const area = { groupStyle: 0, suffix: " m2" };
+  const per = { groupStyle: 0, suffix: "/100g" };
+  const rate = { groupStyle: 0, suffix: " p.a." };
+
+  test.each<PasteCase>([
+    {
+      name: "뒤에 글자",
+      props: area,
+      text: "1234 m2 abc",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
     },
-  );
+    {
+      name: "뒤에 괄호",
+      props: area,
+      text: "1234 m2 (전용)",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "뒤에 마침표",
+      props: area,
+      text: "1234 m2.",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "공백 없는 단위 뒤에 글자",
+      props: area,
+      text: "1234m2 abc",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "/100g 뒤에 글자",
+      props: per,
+      text: "12/100g 할인",
+      want: "12/100g",
+      caret: 2,
+      digits: "12",
+    },
+    { name: "앞에 단위", props: area, text: "m2 1234", want: "1234 m2", caret: 4, digits: "1234" },
+    {
+      name: "중간에 단위",
+      props: area,
+      text: "12 m2 (전용) 34",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "단위의 일부 뒤에 글자",
+      props: per,
+      text: "12/100 할인",
+      want: "12/100g",
+      caret: 2,
+      digits: "12",
+    },
+    {
+      name: "다른 표기의 단위",
+      props: area,
+      text: "1234㎡ 이상",
+      want: "1234 m2",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "점이 든 단위가 앞에",
+      props: rate,
+      text: "p.a. 1234",
+      want: "1234 p.a.",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "USD 뒤의 마침표",
+      props: usd,
+      text: "1234 USD.",
+      want: "1234 USD",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "정수 칸의 점이 든 단위",
+      props: { groupStyle: 0, decimalPlaces: 0, suffix: "/0.5L" },
+      text: "1234/0.5L",
+      want: "1234/0.5L",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "소수점이 쉼표인 칸의 점이 든 단위",
+      props: { groupStyle: 0, locale: "fr-FR", suffix: "/0.5L" },
+      text: "1234/0.5L",
+      want: "1234/0.5L",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "값 중간",
+      props: area,
+      initial: 1234,
+      at: 2,
+      text: "56 m2 abc",
+      want: "125634 m2",
+      caret: 4,
+      digits: "125634",
+    },
+  ])("$name: suffix에 든 숫자와 점은 값에 들어가지 않는다", expectPaste);
+
+  test.each<PasteCase>([
+    { name: "m2 칸의 12", props: area, text: "12", want: "12 m2", caret: 2, digits: "12" },
+    { name: "m2 칸의 1 2", props: area, text: "1 2", want: "12 m2", caret: 2, digits: "12" },
+    { name: "m2 칸의 1 m 2", props: area, text: "1 m 2", want: "12 m2", caret: 2, digits: "12" },
+    { name: "m2 칸의 2", props: area, text: "2", want: "2 m2", caret: 1, digits: "2" },
+    { name: "m2 칸의 22 m2", props: area, text: "22 m2", want: "22 m2", caret: 5, digits: "22" },
+    {
+      name: "m2 칸의 중간",
+      props: area,
+      initial: 1357,
+      at: 2,
+      text: "1 2",
+      want: "131257 m2",
+      caret: 4,
+      digits: "131257",
+    },
+    {
+      name: "m2 칸의 일부 선택",
+      props: area,
+      initial: 1357,
+      at: [1, 2],
+      text: "22 m2",
+      want: "12257 m2",
+      caret: 3,
+      digits: "12257",
+    },
+    {
+      name: "m2 칸의 전체 선택",
+      props: area,
+      initial: 1357,
+      at: [0, 7],
+      text: "2 3",
+      want: "23 m2",
+      caret: 2,
+      digits: "23",
+    },
+    { name: "100g 칸의 100", props: per, text: "100", want: "100/100g", caret: 3, digits: "100" },
+    {
+      name: "100g 칸의 100 100",
+      props: per,
+      text: "100 100",
+      want: "100100/100g",
+      caret: 6,
+      digits: "100100",
+    },
+    { name: "100g 칸의 1/12", props: per, text: "1/12", want: "112/100g", caret: 3, digits: "112" },
+    {
+      name: "100g 칸의 중간",
+      props: per,
+      initial: 1357,
+      at: 2,
+      text: "100 100",
+      want: "1310010057/100g",
+      caret: 8,
+      digits: "1310010057",
+    },
+  ])("$name: 사용자가 넣은 숫자를 suffix의 숫자로 보지 않는다", expectPaste);
 
   test.each([
     { name: "중간", at: [2, 2] },
@@ -654,6 +835,20 @@ describe("suffix와 겹치는 글자", () => {
       await expect.element(textbox()).toHaveValue("1234 USD");
       expect([input().selectionStart, input().selectionEnd]).toEqual(at);
     }
+    expect(emits).toEqual([]);
+  });
+
+  test("구분자가 공백인 칸에서 전체를 선택하고 suffix만 붙여넣어도 값과 선택이 그대로다", async () => {
+    const emits: Emit[] = [];
+    await render(
+      <div>
+        <input aria-label="복사할 값" />
+        <Echo emits={emits} initial={1234} groupSeparator=" " suffix=" USD" />
+      </div>,
+    );
+    await pasteAt([0, 9], " USD");
+    await expect.element(textbox()).toHaveValue("1 234 USD");
+    expect([input().selectionStart, input().selectionEnd]).toEqual([0, 9]);
     expect(emits).toEqual([]);
   });
 
