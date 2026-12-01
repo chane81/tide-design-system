@@ -1,5 +1,13 @@
 # @tide-tds/docs
 
+## 0.11.9
+
+### 수정 (patch)
+
+- [#127](https://github.com/chane81/tide-design-system/pull/127) [`79fcef4`](https://github.com/chane81/tide-design-system/commit/79fcef4f18a9ca151d39e5a5983144c252c89d3d) [@chane81](https://github.com/chane81) - `NumberFormatInput` 문서를 `groupStyle`에 숫자를 쓰는 방식으로 고쳤습니다. 주지 않으면 묶지 않는다는 안내와 「자릿수 묶기」 예시를 더하고, 쉼표가 필요한 예시에는 `groupStyle`에 `3`을 줬습니다.
+
+- [#126](https://github.com/chane81/tide-design-system/pull/126) [`82fd510`](https://github.com/chane81/tide-design-system/commit/82fd5108731fd153fa663798c280905ceb5da5b4) [@chane81](https://github.com/chane81) - `NumberFormatInput` 문서에 오류·비활성·읽기 전용 예시를 더했습니다. Controls에서 `readOnly`를 바꿔 볼 수 있습니다.
+
 ## 0.11.8
 
 ### 수정 (patch)

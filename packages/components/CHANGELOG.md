@@ -1,5 +1,44 @@
 # @tide-tds/components
 
+## 0.24.0
+
+### 호환되지 않는 변경 (minor)
+
+- [#127](https://github.com/chane81/tide-design-system/pull/127) [`c96ff6f`](https://github.com/chane81/tide-design-system/commit/c96ff6f977f5da7b41858516941a07a76bcf9d24) [@chane81](https://github.com/chane81) - **깨지는 변경:** `NumberFormatInput`과 `formatNumber`의 `groupStyle`이 묶을 자릿수를 숫자로 받고, **주지 않으면 묶지 않습니다.** 이전 기본값은 천 단위였습니다. `3`은 `1,234,567`, `4`는 `123,4567`이고 다른 양의 정수도 됩니다. 정수 부분만 오른쪽부터 같은 자릿수로 묶습니다.
+
+  **`groupStyle` 없이 천 단위 쉼표를 쓰던 곳은 타입 오류 없이 쉼표만 사라집니다.** 앱에서 `NumberFormatInput`과 `formatNumber`를 쓰는 곳을 직접 찾아 바꿔야 합니다. 패턴 모드(`mask`)는 바꿀 것이 없습니다.
+
+  | 이전                                                               | 바꿀 코드                                | 타입 오류 |
+  | ------------------------------------------------------------------ | ---------------------------------------- | --------- |
+  | `<NumberFormatInput />`에서 천 단위 쉼표를 씀                      | `<NumberFormatInput groupStyle={3} />`   | **없음**  |
+  | `formatNumber(value)`에서 천 단위 쉼표를 씀                        | `formatNumber(value, { groupStyle: 3 })` | **없음**  |
+  | `locale`이나 `groupSeparator`만 주고 묶음(입력 칸, `formatNumber`) | `groupStyle`도 함께 줌(천 단위는 `3`)    | **없음**  |
+  | `"thousand"`                                                       | `3`                                      | 있음      |
+  | `"wan"`                                                            | `4`                                      | 있음      |
+  | `"none"`                                                           | `groupStyle`을 지움                      | 있음      |
+  | `NumberGroupStyle` 타입                                            | `number`(타입을 제거했습니다)            | 있음      |
+  - `0`, 음수, 소수, `NaN`, `Infinity`는 묶지 않습니다.
+  - `locale`의 소수점은 `groupStyle`이 없어도 씁니다.
+  - 묶지 않을 때도 묶음 구분자와 같은 글자는 소수점으로 받지 않습니다. 예를 들어 `de-DE` 칸에서는 `.`을 무시합니다.
+
+### 기능 추가와 수정 (patch)
+
+- [#128](https://github.com/chane81/tide-design-system/pull/128) [`eb44e5b`](https://github.com/chane81/tide-design-system/commit/eb44e5b86feab03f7d4b34f3f7ad666cac22472d) [@chane81](https://github.com/chane81) - `NumberFormatInput`에서 suffix에 있는 글자를 입력하면 숫자가 사라지던 문제를 고치고, 커서를 숫자 범위 안에만 두게 했습니다.
+
+  - ` USD`처럼 공백이 있는 suffix를 쓰는 칸에 `1 234 567`을 붙여넣으면 `1`만 남았습니다. 이제 `1234567`이 됩니다. `1 234 567 USD`처럼 suffix까지 붙여넣어도 같습니다.
+  - 값 중간에서 스페이스나 `U`처럼 suffix에 있는 글자를 치면 뒤 숫자가 지워졌고, 전체를 선택하고 치면 값이 비었습니다. 숫자 끝에서 치면 커서가 suffix 안으로 들어가 다음 숫자가 들어가지 않았습니다. 이제 이런 글자를 무시하고 값과 선택을 그대로 둡니다.
+  - ` m2`나 `/100g`처럼 숫자가 든 suffix가 붙여넣은 글자의 앞이나 중간에 있어도 그 숫자를 값에 넣지 않습니다. 예를 들어 ` m2` 칸에 `m2 1234`를 붙여넣으면 `1234`가 됩니다. `m21234`나 `1234100g`처럼 값과 suffix의 숫자가 붙어 구분할 수 없으면 숫자를 남깁니다.
+  - **커서가 prefix와 suffix 사이에만 놓입니다.** Home·End·화살표, 클릭, 코드로 옮긴 커서에 모두 적용됩니다. 예를 들어 `12kg`에서 End를 누르고 바로 `34`를 치면 `1234kg`가 됩니다. 이전에는 커서가 `kg` 뒤에 있어 `34`가 들어가지 않았습니다.
+    - End를 누르고 Backspace를 누르면 마지막 숫자가 지워집니다. suffix까지 붙여넣은 뒤의 커서는 suffix 없이 붙여넣었을 때와 같은 자리에 놓입니다.
+    - 선택은 그대로입니다. 전체를 선택해 복사하면 prefix와 suffix도 복사됩니다.
+    - prefix가 있는 음수 칸(`-$ 12`)에서는 커서가 부호 앞으로 가지 않습니다. 숫자 맨 앞에서 Backspace를 한 번 누르면 부호만 지워집니다. Home 뒤의 Delete는 부호가 아니라 숫자를 지웁니다. 두 번 누르면 이전에는 `$ 2`, 이제는 `-$ `가 됩니다.
+  - **suffix를 뺀 나머지 숫자는 모두 합칩니다. 가격 범위처럼 값이 여러 개인 글자도 하나가 됩니다.** suffix가 없는 칸과 같습니다. 예를 들어 `원` 칸에 `1000원 ~ 2000원`을 붙여넣으면 이전에는 `1000`, 이제는 `10002000`입니다. `%` 칸의 `10% 20%`는 `10`에서 `1020`이 됩니다.
+  - ` m2`처럼 숫자가 든 suffix를 한 글자씩 치면 그 숫자도 값에 들어갑니다. **값이 약 10배가 됩니다.** 빈 칸에 `12 m2`나 `12m2`를 치면 이전에는 `12`, 이제는 `122`입니다. 붙여넣을 때는 값에 들어가지 않습니다.
+
+- 의존성 업데이트 []:
+  - @tide-design/foundation@0.24.0
+  - @tide-design/icons@0.24.0
+
 ## 0.23.0
 
 ### 호환되지 않는 변경 (minor)
