@@ -47,6 +47,7 @@ const meta = {
     locale: { control: "text" },
     invalid: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     disabled: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+    readOnly: { control: "boolean", table: { defaultValue: { summary: "false" } } },
   },
 } satisfies Meta<typeof NumberFormatInput>;
 
@@ -384,6 +385,40 @@ export const Sizes: Story = {
       <NumberFormatInput size="lg" aria-label="lg 금액" defaultValue={1000} />
     </>
   ),
+};
+
+/** 오류: Field의 error와 invalid로 메시지와 오류 상태를 함께 보인다. */
+export const Invalid: Story = {
+  name: "오류",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="max-w-sm">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <Field label="송금 금액" error="1,000원 이상 입력하세요." invalid>
+      <NumberFormatInput suffix="원" decimalPlaces={0} defaultValue={500} />
+    </Field>
+  ),
+};
+
+/** 비활성 */
+export const Disabled: Story = {
+  name: "비활성",
+  args: { disabled: true, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
+  argTypes: { defaultValue: { control: "number" } },
+  decorators: [inAmountField],
+};
+
+/** 읽기 전용: 포커스와 복사는 되고 값은 바꿀 수 없다. */
+export const ReadOnly: Story = {
+  name: "읽기 전용",
+  args: { readOnly: true, suffix: "원", decimalPlaces: 0, defaultValue: 1234000 },
+  argTypes: { defaultValue: { control: "number" } },
+  decorators: [inAmountField],
 };
 
 /** Do: 전화번호는 문자열 value와 digits로 다룬다. */
