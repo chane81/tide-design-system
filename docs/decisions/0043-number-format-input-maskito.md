@@ -67,6 +67,10 @@ react-number-format 5.4.5는 커서를 맞춘 뒤 `setTimeout`으로 한 번 더
 - **Maskito 내부 동작에 기댄다.** 위 「버전은 5.6.1로 고정한다」의 세 가지다. 버전을 올릴 때 회귀 테스트(`NumberFormatInput.regression.test.tsx`)가 깨지는지 본다.
 - **모바일 Chrome 관련 한계(실제 기기 미확인):** 사용자가 커서를 옮기지 않았는데 브라우저가 입력 직후 커서를 옮기면 바로잡지 않는다. react-number-format은 이 경우를 늦은 타이머로 보정한다고 주석에 적었지만, 기기·버전·재현 방법은 없다. 새 구현은 타이머 보정을 더하지 않는다.
 - **붙여넣은 글자의 점:** 기존 점이 있는 칸에 `5.6`처럼 점이 든 글자를 붙여넣으면 Maskito가 붙여넣은 점을 버린다(`1|2.34`에 붙이면 `1,562.34`. 이전 구현은 `15.62`). 칸에 이미 소수점이 있으므로 이 동작을 유지하기로 했다(티켓 20).
+- **suffix와 겹치는 글자:** Maskito의 숫자 mask는 글자를 앞에서부터 하나씩 확인한다. 숫자 사이의 글자가 suffix에도 있으면 suffix의 시작으로 받고 뒤 숫자를 버린다(` USD` 칸에 `1 234` → `1`, [티켓 22](../progress/number-input/issues/22-number-format-suffix-characters.md)).
+  - 그래서 Maskito preprocessor를 모두 거친 뒤, suffix를 뺀 mask가 받지 않는 글자를 전체 mask도 버리는 글자(`\0`)로 바꾼다(`protectDigits`). 숫자 뒤에 온 전체 suffix는 그대로 둔다. `fixedDecimalPlaces`는 넣는 글자 수만큼 덮어쓰므로 글자를 지우지 않고 길이를 유지한다.
+  - Maskito의 preprocessor 순서와 mask 정규식에 기댄다. 버전을 올릴 때 회귀 테스트의 「suffix와 겹치는 글자」를 확인한다.
+  - 자동 완성처럼 값이 통째로 바뀌는 입력은 이 처리를 거치지 않아 같은 문제가 남아 있다.
 - 실제 자동 완성, Firefox·WebKit의 실제 조합과 클립보드, 스크린리더는 확인하지 않았다.
 
 ## 라이선스
