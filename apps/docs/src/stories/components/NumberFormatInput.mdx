@@ -8,6 +8,8 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 금액, 수량, 전화번호처럼 숫자를 받는 입력창입니다. 칠 때 바로 구분자와 틀을 넣어 보여 줍니다.
 
+**숫자는 기본으로 묶지 않습니다.** 금액처럼 쉼표가 필요하면 `groupStyle={3}`을 줍니다(`1,234,567`). `formatNumber`도 같습니다.
+
 <Canvas of={NumberFormatInputStories.Basic} />
 
 ## 사용 시점
@@ -60,15 +62,33 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 구분자(`,`) 바로 뒤에서 지우기를 누르면 숫자는 그대로 두고 커서만 구분자 앞으로 옮깁니다. 한 번 더 누르면 숫자를 지웁니다. `.5`처럼 정수 없이 소수점을 치면 `0.`이 되고, `-`만 남은 칸은 칸을 떠나도 그대로입니다(`value`는 `null`).
 
+### 자릿수 묶기
+
+`groupStyle`은 정수를 오른쪽부터 몇 자리씩 묶을지 정하는 숫자입니다. 소수는 묶지 않습니다.
+
+| `groupStyle`                       | `1234567`을 넣은 결과 |
+| ---------------------------------- | --------------------- |
+| 주지 않음(기본)                    | `1234567`             |
+| `3`                                | `1,234,567`           |
+| `4`                                | `123,4567`            |
+| `2`                                | `1,23,45,67`          |
+| `0`, 음수, 소수, `NaN`, `Infinity` | `1234567`(묶지 않음)  |
+
+모든 묶음의 자릿수가 같습니다. 인도식(`12,34,567`)처럼 자릿수가 섞인 묶음은 지원하지 않습니다.
+
+<Canvas of={NumberFormatInputStories.GroupStyle} />
+
 ### 만 단위로 묶기
 
-`groupStyle="wan"`이면 네 자리씩 묶습니다(`1,2345,6789`). `none`은 묶지 않습니다. 기본은 천 단위(`thousand`)입니다.
+`groupStyle={4}`이면 네 자리씩 묶습니다(`1,2345,6789`).
 
 <Canvas of={NumberFormatInputStories.Wan} />
 
 ### locale 구분자
 
-`locale`을 주면 그 locale의 묶음 구분자와 소수점을 씁니다. `groupSeparator`·`decimalSeparator`를 직접 주면 그 값이 이깁니다. 묶는 자릿수는 `groupStyle`이 정합니다.
+`locale`을 주면 그 locale의 묶음 구분자와 소수점을 씁니다. `groupSeparator`·`decimalSeparator`를 직접 주면 그 값이 이깁니다.
+
+`locale`이나 `groupSeparator`만 주면 묶지 않습니다. 묶으려면 `groupStyle`도 줍니다. `locale`의 소수점은 `groupStyle`이 없어도 씁니다. 묶지 않을 때도 묶음 구분자와 같은 글자는 소수점으로 받지 않습니다. 예를 들어 `de-DE` 칸에서는 `.`을 무시하고, `1.234`를 붙여넣으면 `1234`가 됩니다.
 
 <Canvas of={NumberFormatInputStories.Locale} />
 
@@ -107,8 +127,9 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 ```tsx
 import { formatNumber } from "@tide-design/components";
 
-formatNumber(1234000, { suffix: "원" }); // "1,234,000원"
-formatNumber(123456789, { groupStyle: "wan" }); // "1,2345,6789"
+formatNumber(1234000, { groupStyle: 3, suffix: "원" }); // "1,234,000원"
+formatNumber(1234000, { suffix: "원" }); // "1234000원"
+formatNumber(123456789, { groupStyle: 4 }); // "1,2345,6789"
 formatNumber("01012345678", { mask: "###-####-####" }); // "010-1234-5678"
 ```
 
