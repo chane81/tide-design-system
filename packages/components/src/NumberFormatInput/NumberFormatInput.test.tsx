@@ -433,6 +433,85 @@ describe("onValueChange", () => {
   });
 });
 
+describe("readOnly", () => {
+  test.each([
+    {
+      mode: "숫자 모드",
+      props: { suffix: "원", decimalPlaces: 0, defaultValue: 1234 },
+      initial: "1,234원",
+      caret: 5,
+      edited: { typed: "12,345원", pasted: "123,467원" },
+    },
+    {
+      mode: "패턴 모드",
+      props: { mask: "###-####-####", defaultValue: "0101234" },
+      initial: "010-1234",
+      caret: 8,
+      edited: { typed: "010-1234-5", pasted: "010-1234-67" },
+    },
+  ])(
+    "$mode: 편집 칸을 바꾸는 키 입력·붙여넣기를 해도 포커스만 되고 값은 그대로다",
+    async ({ props, initial, caret, edited }) => {
+      const onValueChange = { editable: vi.fn(), readOnly: vi.fn() };
+      const received: string[] = [];
+      const record = {
+        onKeyDown: (event: { key: string }) => received.push(event.key),
+        onPaste: (event: { clipboardData: DataTransfer }) =>
+          received.push(`paste:${event.clipboardData.getData("text")}`),
+      };
+      await render(
+        <div>
+          {/* 함께 도는 browser instance와 클립보드가 겹쳐도 되게 모든 경우에 같은 글자를 복사한다. */}
+          <Input aria-label="복사할 값" defaultValue="67" />
+          <NumberFormatInput
+            {...(props as NumberFormatInputProps)}
+            {...record}
+            aria-label="편집"
+            onValueChange={onValueChange.editable}
+          />
+          <NumberFormatInput
+            {...(props as NumberFormatInputProps)}
+            {...record}
+            aria-label="읽기 전용"
+            readOnly
+            onValueChange={onValueChange.readOnly}
+          />
+        </div>,
+      );
+      await userEvent.tripleClick(page.getByRole("textbox", { name: "복사할 값" }));
+      await userEvent.copy();
+
+      const attempt = async (name: string, expected: { typed: string; pasted: string }) => {
+        const field = page.getByRole("textbox", { name, exact: true });
+        const element = field.element() as HTMLInputElement;
+        received.length = 0;
+        await userEvent.click(field);
+        await expect.element(field).toHaveFocus();
+        element.setSelectionRange(caret, caret);
+
+        await userEvent.keyboard("5");
+        await expect.poll(() => received.at(-1)).toBe("5");
+        await expect.element(field).toHaveValue(expected.typed);
+
+        await userEvent.keyboard("{Backspace}");
+        await expect.poll(() => received.at(-1)).toBe("Backspace");
+        await expect.element(field).toHaveValue(initial);
+        expect(element.selectionStart).toBe(caret);
+
+        await userEvent.paste();
+        await expect.poll(() => received.at(-1)).toBe("paste:67");
+        await expect.element(field).toHaveValue(expected.pasted);
+      };
+
+      await attempt("편집", edited);
+      expect(onValueChange.editable).toHaveBeenCalledTimes(3);
+
+      await attempt("읽기 전용", { typed: initial, pasted: initial });
+      expect(onValueChange.readOnly).not.toHaveBeenCalled();
+    },
+  );
+});
+
 describe("IME 조합", () => {
   test("한글 조합 글자는 칸에 남지 않고, 앞서 친 숫자와 넘긴 처리기는 그대로다", async () => {
     const changes: Change[] = [];
