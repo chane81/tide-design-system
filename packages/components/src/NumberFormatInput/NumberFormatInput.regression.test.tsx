@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, test } from "vitest";
-import { commands, page, userEvent } from "vitest/browser";
+import { commands, page, server, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 import { NumberFormatInput, type NumberFormatInputProps } from "./NumberFormatInput";
@@ -493,7 +493,7 @@ describe("suffix와 겹치는 글자", () => {
       props: usd,
       text: "1 234 567 USD",
       want: "1234567 USD",
-      caret: 11,
+      caret: 7,
       digits: "1234567",
     },
     {
@@ -595,7 +595,7 @@ describe("suffix와 겹치는 글자", () => {
       props: { groupStyle: 0, suffix: "원" },
       text: "1000원 ~ 2000원",
       want: "10002000원",
-      caret: 9,
+      caret: 8,
       digits: "10002000",
     },
     {
@@ -627,7 +627,7 @@ describe("suffix와 겹치는 글자", () => {
       props: usd,
       text: "1,234 USD",
       want: "1234 USD",
-      caret: 8,
+      caret: 4,
       digits: "1234",
     },
     {
@@ -635,7 +635,7 @@ describe("suffix와 겹치는 글자", () => {
       props: fr,
       text: `1${narrow}234,5 €`,
       want: `1${narrow}234,5 €`,
-      caret: 9,
+      caret: 7,
       digits: "1234.5",
     },
     {
@@ -643,7 +643,7 @@ describe("suffix와 겹치는 글자", () => {
       props: { suffix: " m2" },
       text: "1234 m2",
       want: "1,234 m2",
-      caret: 8,
+      caret: 5,
       digits: "1234",
     },
     {
@@ -777,7 +777,7 @@ describe("suffix와 겹치는 글자", () => {
     { name: "m2 칸의 1 2", props: area, text: "1 2", want: "12 m2", caret: 2, digits: "12" },
     { name: "m2 칸의 1 m 2", props: area, text: "1 m 2", want: "12 m2", caret: 2, digits: "12" },
     { name: "m2 칸의 2", props: area, text: "2", want: "2 m2", caret: 1, digits: "2" },
-    { name: "m2 칸의 22 m2", props: area, text: "22 m2", want: "22 m2", caret: 5, digits: "22" },
+    { name: "m2 칸의 22 m2", props: area, text: "22 m2", want: "22 m2", caret: 2, digits: "22" },
     {
       name: "m2 칸의 중간",
       props: area,
@@ -874,6 +874,364 @@ describe("suffix와 겹치는 글자", () => {
     await typeAt(0, "1.5");
     await expect.element(textbox()).toHaveValue("1.5 p.a.");
     expect(emits.map((change) => change.digits)).toEqual(["1", "1.", "1.5"]);
+  });
+});
+
+describe("커서 범위", () => {
+  // macOS의 Firefox·WebKit은 Home·End로 커서를 옮기지 않는다.
+  const isChromium = server.browser === "chromium";
+  const toEnd = isChromium ? "{End}" : "{Meta>}{ArrowRight}{/Meta}";
+  const toStart = isChromium ? "{Home}" : "{Meta>}{ArrowLeft}{/Meta}";
+  const both = { groupStyle: 0, prefix: "$ ", suffix: "kg" };
+  const negative = { ...both, allowNegative: true };
+  const caret = () => [input().selectionStart, input().selectionEnd];
+
+  function Uncontrolled({
+    emits,
+    initial,
+    ...props
+  }: Omit<NumberFormatInputProps, "value" | "onValueChange"> & {
+    emits: Emit[];
+    initial: number | null;
+  }): ReactElement {
+    return (
+      <NumberFormatInput
+        {...({
+          ...props,
+          "aria-label": "금액",
+          defaultValue: initial,
+          onValueChange: (change: Change) => emits.push({ ...change, shown: input().value }),
+        } as NumberFormatInputProps)}
+      />
+    );
+  }
+
+  describe.each([
+    { mode: "제어", Field: Echo },
+    { mode: "비제어", Field: Uncontrolled },
+  ])("$mode 칸", ({ Field }) => {
+    test.each<{
+      name: string;
+      props: NumberFormatInputProps;
+      initial?: number;
+      at: number | [number, number];
+      move: string;
+      want: string;
+    }>([
+      {
+        name: "kg End",
+        props: { groupStyle: 0, suffix: "kg" },
+        at: 0,
+        move: toEnd,
+        want: "1234kg",
+      },
+      {
+        name: "kg 오른쪽 화살표",
+        props: { groupStyle: 0, suffix: "kg" },
+        at: 0,
+        move: "{ArrowRight}".repeat(4),
+        want: "1234kg",
+      },
+      {
+        name: "묶는 USD End",
+        props: { groupStyle: 3, suffix: " USD" },
+        at: 0,
+        move: toEnd,
+        want: "1,234 USD",
+      },
+      {
+        name: "$ Home",
+        props: { groupStyle: 0, prefix: "$" },
+        at: 3,
+        move: toStart,
+        want: "$3412",
+      },
+      {
+        name: "₩ Home",
+        props: { groupStyle: 0, prefix: "₩" },
+        at: 3,
+        move: toStart,
+        want: "₩3412",
+      },
+      {
+        name: "숫자가 든 prefix 왼쪽 화살표",
+        props: { groupStyle: 0, prefix: "N1 " },
+        initial: 56,
+        at: 5,
+        move: "{ArrowLeft}".repeat(5),
+        want: "N1 3456",
+      },
+      { name: "prefix와 suffix End", props: both, at: 2, move: toEnd, want: "$ 1234kg" },
+      {
+        name: "음수 Home",
+        props: negative,
+        initial: -12,
+        at: 5,
+        move: toStart,
+        want: "-$ 3412kg",
+      },
+      {
+        name: "음수 왼쪽 화살표",
+        props: negative,
+        initial: -12,
+        at: 5,
+        move: "{ArrowLeft}".repeat(6),
+        want: "-$ 3412kg",
+      },
+      {
+        name: "전체 선택 뒤 오른쪽 화살표",
+        props: both,
+        at: [0, 6],
+        move: "{ArrowRight}",
+        want: "$ 1234kg",
+      },
+      {
+        name: "전체 선택 뒤 왼쪽 화살표",
+        props: both,
+        at: [0, 6],
+        move: "{ArrowLeft}",
+        want: "$ 3412kg",
+      },
+    ])(
+      "$name: 커서를 옮기고 바로 친 34가 숫자에 들어간다",
+      async ({ props, initial = 12, at, move, want }) => {
+        const emits: Emit[] = [];
+        await render(<Field emits={emits} initial={initial} {...props} />);
+        // 한 번에 보내야 글자가 selectionchange보다 먼저 오는 경우를 검사할 수 있다.
+        await typeAt(at, `${move}34`);
+        await expect.element(textbox()).toHaveValue(want);
+        expect(emits).toHaveLength(2);
+        expect(emits.at(-1)).toMatchObject({ formattedValue: want, shown: want });
+      },
+    );
+
+    test.each([
+      { name: "묶음", props: { groupStyle: 3 }, initial: -1234567, want: "1,234,567" },
+      { name: "소수", props: { groupStyle: 0 }, initial: -12.5, want: "12.5" },
+      {
+        name: "fixed",
+        props: { groupStyle: 3, decimalPlaces: 2, fixedDecimalPlaces: true },
+        initial: -1234.5,
+        want: "1,234.50",
+      },
+      { name: "-0.5", props: { groupStyle: 0 }, initial: -0.5, want: "0.5" },
+    ])(
+      "$name: 숫자 맨 앞의 Backspace 한 번은 부호만 지우고, 이어서 친 -는 부호를 되살린다",
+      async ({ props, initial, want }) => {
+        for (const suffix of ["", "kg"]) {
+          const emits: Emit[] = [];
+          const affix = { prefix: "$ ", suffix, allowNegative: true };
+          const screen = await render(
+            <Field emits={emits} initial={initial} {...props} {...affix} />,
+          );
+          await typeAt(3, "{Backspace}");
+          await expect.element(textbox()).toHaveValue(`$ ${want}${suffix}`);
+          expect(caret()).toEqual([2, 2]);
+          expect(emits.map((change) => change.formattedValue)).toEqual([`$ ${want}${suffix}`]);
+
+          await userEvent.keyboard("-");
+          await expect.element(textbox()).toHaveValue(`-$ ${want}${suffix}`);
+          expect(caret()).toEqual([3, 3]);
+          expect(emits).toHaveLength(2);
+          await screen.unmount();
+        }
+      },
+    );
+  });
+
+  test("부모가 값을 되돌려도 부호를 지울 때 한 번만 알리고 바로 친 숫자가 들어간다", async () => {
+    const values: (number | null)[] = [];
+    await render(
+      <NumberFormatInput
+        {...negative}
+        aria-label="금액"
+        value={-12}
+        onValueChange={(change) => values.push(change.value)}
+      />,
+    );
+    await typeAt(3, "{Backspace}3");
+    await expect.element(textbox()).toHaveValue("$ 312kg");
+    expect(values).toEqual([12, 312]);
+  });
+
+  test("-0과 부호만 남은 칸에서도 Backspace로 부호를 지운다", async () => {
+    await render(<Echo emits={[]} {...negative} />);
+    await typeAt(0, "-0");
+    await expect.element(textbox()).toHaveValue("-$ 0kg");
+    await userEvent.keyboard(`${toStart}{Backspace}`);
+    await expect.element(textbox()).toHaveValue("$ 0kg");
+    expect(caret()).toEqual([2, 2]);
+
+    await userEvent.keyboard("{Delete}-");
+    await expect.element(textbox()).toHaveValue("-$ kg");
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(textbox()).toHaveValue("");
+  });
+
+  test("부호가 없으면 숫자 맨 앞의 Backspace와 맨 끝의 Delete는 값과 커서를 그대로 둔다", async () => {
+    const emits: Emit[] = [];
+    await render(<Echo emits={emits} initial={12} {...both} />);
+    await typeAt(2, "{Backspace}");
+    expect(caret()).toEqual([2, 2]);
+    await typeAt(4, "{Delete}");
+    expect(caret()).toEqual([4, 4]);
+    expect(input().value).toBe("$ 12kg");
+    expect(emits).toEqual([]);
+  });
+
+  test("끝으로 간 뒤 바로 누른 Backspace는 마지막 숫자를 지운다", async () => {
+    await render(<Echo emits={[]} initial={12} {...both} />);
+    await typeAt(2, `${toEnd}{Backspace}`);
+    await expect.element(textbox()).toHaveValue("$ 1kg");
+  });
+
+  test("칸의 양 끝을 클릭하거나 코드로 옮긴 커서는 숫자 범위로 돌아온다", async () => {
+    await render(<Echo emits={[]} initial={12} {...both} />);
+    await userEvent.click(textbox(), { position: { x: input().clientWidth - 3, y: 10 } });
+    await expect.poll(caret).toEqual([4, 4]);
+    await userEvent.click(textbox(), { position: { x: 2, y: 10 } });
+    await expect.poll(caret).toEqual([2, 2]);
+    input().setSelectionRange(6, 6);
+    await expect.poll(caret).toEqual([4, 4]);
+    input().setSelectionRange(0, 0);
+    await expect.poll(caret).toEqual([2, 2]);
+  });
+
+  test("mouseup이 오지 않아도 다음에 친 숫자는 들어간다", async () => {
+    await render(<Echo emits={[]} initial={12} {...both} />);
+    await typeAt(2, "");
+    input().dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    await userEvent.keyboard(`${toEnd}34`);
+    await expect.element(textbox()).toHaveValue("$ 1234kg");
+  });
+
+  test.each([
+    { name: "빈 칸", props: { groupStyle: 0 }, want: "1234kg", values: [12, 123, 1234] },
+    {
+      name: "fixed 칸",
+      props: { groupStyle: 3, decimalPlaces: 2, fixedDecimalPlaces: true },
+      want: "1,234.00kg",
+      values: [12, 123, 1234],
+    },
+  ])("$name: suffix까지 붙여넣은 뒤 바로 친 숫자가 이어진다", async ({ props, want, values }) => {
+    const emits: Emit[] = [];
+    await render(
+      <div>
+        <input aria-label="복사할 값" />
+        <Echo emits={emits} {...props} suffix="kg" />
+      </div>,
+    );
+    await pasteAt(0, "12kg");
+    await userEvent.keyboard("34");
+    await expect.element(textbox()).toHaveValue(want);
+    expect(emits.map((change) => change.value)).toEqual(values);
+  });
+
+  test("첫 숫자를 치거나 바깥에서 값을 바꿔도 커서는 숫자 끝에 있다", async () => {
+    let setOutside: (value: number | null) => void = () => {};
+    function Parent(): ReactElement {
+      const [value, setValue] = useState<number | null>(null);
+      setOutside = setValue;
+
+      return (
+        <NumberFormatInput
+          {...both}
+          aria-label="금액"
+          value={value}
+          onValueChange={(change) => setValue(change.value)}
+        />
+      );
+    }
+    await render(<Parent />);
+    await typeAt(0, "7");
+    await expect.element(textbox()).toHaveValue("$ 7kg");
+    expect(caret()).toEqual([3, 3]);
+    await userEvent.keyboard("{Backspace}");
+    await expect.element(textbox()).toHaveValue("");
+    setOutside(12);
+    await expect.element(textbox()).toHaveValue("$ 12kg");
+    await expect.poll(caret).toEqual([4, 4]);
+  });
+
+  test("전체를 선택해 복사하면 prefix와 suffix도 복사된다", async () => {
+    await render(
+      <div>
+        <Echo emits={[]} initial={12} {...both} />
+        <input aria-label="붙여넣을 칸" />
+      </div>,
+    );
+    const target = page.getByRole("textbox", { name: "붙여넣을 칸" });
+    // 함께 도는 browser instance가 클립보드를 바꿀 수 있어 다시 복사한다.
+    await expect
+      .poll(async () => {
+        await userEvent.clear(target);
+        await typeAt(2, "{ControlOrMeta>}a{/ControlOrMeta}");
+        const selected = caret();
+        await userEvent.copy();
+        await userEvent.click(target);
+        await userEvent.paste();
+
+        return [selected, (target.element() as HTMLInputElement).value];
+      })
+      .toEqual([[0, 6], "$ 12kg"]);
+  });
+
+  test("Shift로 넓힌 선택은 prefix와 suffix까지 이어진다", async () => {
+    await render(<Echo emits={[]} initial={12} {...both} />);
+    await typeAt(3, "{Shift>}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}");
+    await expect.poll(caret).toEqual([3, 6]);
+    await typeAt(3, "{Shift>}{ArrowLeft}{ArrowLeft}{ArrowLeft}{/Shift}");
+    await expect.poll(caret).toEqual([0, 3]);
+  });
+
+  test("읽기 전용 칸은 커서를 숫자 범위에 두고 전체를 선택할 수 있다", async () => {
+    await render(<Echo emits={[]} initial={12} {...both} readOnly />);
+    await typeAt(3, "");
+    input().setSelectionRange(6, 6);
+    await expect.poll(caret).toEqual([4, 4]);
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}");
+    await expect.poll(caret).toEqual([0, 6]);
+  });
+
+  test("선택이 suffix 안에만 있으면 친 글자를 무시하고 선택을 그대로 둔다", async () => {
+    const emits: Emit[] = [];
+    await render(<Echo emits={emits} initial={12} groupStyle={0} suffix=" m2" />);
+    for (const key of ["3", "2", "[Space]"]) {
+      await typeAt([3, 5], key);
+      expect(caret()).toEqual([3, 5]);
+    }
+    expect(input().value).toBe("12 m2");
+    expect(emits).toEqual([]);
+  });
+
+  test("포커스가 없는 칸은 커서를 옮기지도, 포커스를 가져오지도 않는다", async () => {
+    await render(
+      <div>
+        <input aria-label="다른 칸" />
+        <Echo emits={[]} initial={12} {...both} />
+      </div>,
+    );
+    const other = page.getByRole("textbox", { name: "다른 칸" });
+    await userEvent.click(other);
+    input().setSelectionRange(6, 6);
+    await userEvent.keyboard("1");
+    await expect.element(other).toHaveValue("1");
+    expect(document.activeElement).toBe(other.element());
+    expect(caret()).toEqual([6, 6]);
+  });
+
+  test.each<{ name: string; props: object; at: number }>([
+    {
+      name: "prefix가 없는 음수의 부호 앞",
+      props: { initial: -12, groupStyle: 0, suffix: "kg", allowNegative: true },
+      at: 0,
+    },
+    { name: "prefix와 suffix가 없는 칸의 끝", props: { initial: 12, groupStyle: 0 }, at: 2 },
+    { name: "패턴 모드의 끝", props: { initial: "010", mask: "(###)" }, at: 5 },
+  ])("$name: 커서를 둘 수 있다", async ({ props, at }) => {
+    await render(<Echo emits={[]} {...props} />);
+    await typeAt(at, "{Shift}");
+    expect(caret()).toEqual([at, at]);
   });
 });
 
