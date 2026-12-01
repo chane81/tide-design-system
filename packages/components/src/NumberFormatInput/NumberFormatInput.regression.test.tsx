@@ -159,6 +159,33 @@ async function typeAt(position: number | readonly [number, number], keys: string
   if (keys) await userEvent.keyboard(keys);
 }
 
+/**
+ * 실제 클립보드로 `text`를 붙여넣는다. 「복사할 값」 칸이 함께 있어야 한다.
+ * 함께 도는 browser instance가 클립보드를 바꿨으면 붙여넣기를 막고 다시 복사한다.
+ */
+async function pasteAt(position: number | readonly [number, number], text: string): Promise<void> {
+  const source = page.getByRole("textbox", { name: "복사할 값" });
+  await userEvent.fill(source, text);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await userEvent.click(source);
+    (source.element() as HTMLInputElement).select();
+    await userEvent.copy();
+    await typeAt(position, "");
+    const received = new Promise<string>((resolve) => {
+      const listener = (event: ClipboardEvent): void => {
+        const data = event.clipboardData?.getData("text") ?? "";
+        if (data !== text) event.preventDefault();
+        resolve(data);
+      };
+      window.addEventListener("paste", listener, { capture: true, once: true });
+      cleanups.push(() => window.removeEventListener("paste", listener, true));
+    });
+    await userEvent.paste();
+    if ((await received) === text) return;
+  }
+  throw new Error(`클립보드에서 ${JSON.stringify(text)}를 붙여넣지 못했다`);
+}
+
 describe("늦게 실행되는 타이머", () => {
   test.each([
     {
@@ -387,6 +414,263 @@ describe("prefix·suffix와 부호", () => {
     await expect.element(textbox()).toHaveValue("7");
     for (const emit of emits) expect(emit.formattedValue).toBe(emit.shown);
     expect(emits.at(-1)).toMatchObject({ value: 7, formattedValue: "7" });
+  });
+});
+
+describe("suffix와 겹치는 글자", () => {
+  const nbsp = "\u00A0";
+  const narrow = "\u202F";
+  const usd = { groupStyle: 0, suffix: " USD" };
+  const fixed = { suffix: " USD", decimalPlaces: 2, fixedDecimalPlaces: true };
+  const fr = { locale: "fr-FR", suffix: " €" };
+
+  test.each<{
+    name: string;
+    props: NumberFormatInputProps;
+    initial?: number;
+    at?: number | [number, number];
+    text: string;
+    want: string;
+    caret: number;
+    digits: string;
+  }>([
+    {
+      name: "묶지 않는 USD",
+      props: usd,
+      text: "1 234 567",
+      want: "1234567 USD",
+      caret: 7,
+      digits: "1234567",
+    },
+    {
+      name: "묶는 USD",
+      props: { suffix: " USD" },
+      text: "1 234 567",
+      want: "1,234,567 USD",
+      caret: 9,
+      digits: "1234567",
+    },
+    {
+      name: "묶는 €와 prefix",
+      props: { prefix: "$ ", suffix: " €" },
+      text: "1 234 567",
+      want: "$ 1,234,567 €",
+      caret: 11,
+      digits: "1234567",
+    },
+    { name: "앞뒤 공백", props: usd, text: " 1 234 ", want: "1234 USD", caret: 4, digits: "1234" },
+    {
+      name: "suffix까지",
+      props: usd,
+      text: "1 234 567 USD",
+      want: "1234567 USD",
+      caret: 11,
+      digits: "1234567",
+    },
+    {
+      name: "suffix의 일부",
+      props: usd,
+      text: "1 234 567 U",
+      want: "1234567 USD",
+      caret: 7,
+      digits: "1234567",
+    },
+    {
+      name: "숫자 앞의 통화 이름",
+      props: usd,
+      text: "USD 1 234",
+      want: "1234 USD",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "값의 중간",
+      props: usd,
+      initial: 1234,
+      at: 2,
+      text: "5 6",
+      want: "125634 USD",
+      caret: 4,
+      digits: "125634",
+    },
+    {
+      name: "일부 선택",
+      props: usd,
+      initial: 1234,
+      at: [1, 3],
+      text: "5 6",
+      want: "1564 USD",
+      caret: 3,
+      digits: "1564",
+    },
+    {
+      name: "전체 선택",
+      props: usd,
+      initial: 1234,
+      at: [0, 8],
+      text: "5 678",
+      want: "5678 USD",
+      caret: 4,
+      digits: "5678",
+    },
+    {
+      name: "소수",
+      props: usd,
+      text: "1 234.56",
+      want: "1234.56 USD",
+      caret: 7,
+      digits: "1234.56",
+    },
+    {
+      name: "fixed",
+      props: fixed,
+      text: "1 234.5",
+      want: "1,234.50 USD",
+      caret: 7,
+      digits: "1234.50",
+    },
+    {
+      name: "음수",
+      props: { ...usd, allowNegative: true },
+      text: "-1 234",
+      want: "-1234 USD",
+      caret: 5,
+      digits: "-1234",
+    },
+    {
+      name: "NBSP suffix",
+      props: { groupStyle: 0, suffix: `${nbsp}€` },
+      text: `1${nbsp}234`,
+      want: `1234${nbsp}€`,
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "U+202F suffix",
+      props: { groupStyle: 0, suffix: `${narrow}€` },
+      text: `1${narrow}234`,
+      want: `1234${narrow}€`,
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "글자 suffix",
+      props: { groupStyle: 0, suffix: "kg" },
+      text: "12kg 34",
+      want: "1234kg",
+      caret: 4,
+      digits: "1234",
+    },
+    {
+      name: "fr-FR 소수 뒤의 공백",
+      props: fr,
+      text: "1 234,5 6",
+      want: `1${narrow}234,56 €`,
+      caret: 8,
+      digits: "1234.56",
+    },
+    {
+      name: "숫자가 든 suffix의 일부",
+      props: { suffix: " m2" },
+      text: "1234m2",
+      want: "1,234 m2",
+      caret: 5,
+      digits: "1234",
+    },
+    {
+      name: "공백 없는 suffix",
+      props: { suffix: "원" },
+      text: "1 234 567",
+      want: "1,234,567원",
+      caret: 9,
+      digits: "1234567",
+    },
+    {
+      name: "쉼표와 suffix",
+      props: usd,
+      text: "1,234 USD",
+      want: "1234 USD",
+      caret: 8,
+      digits: "1234",
+    },
+    {
+      name: "fr-FR",
+      props: fr,
+      text: `1${narrow}234,5 €`,
+      want: `1${narrow}234,5 €`,
+      caret: 9,
+      digits: "1234.5",
+    },
+    {
+      name: "숫자가 든 suffix까지",
+      props: { suffix: " m2" },
+      text: "1234 m2",
+      want: "1,234 m2",
+      caret: 8,
+      digits: "1234",
+    },
+    {
+      name: "칸에 있는 점",
+      props: usd,
+      initial: 12.34,
+      at: 1,
+      text: "5.6",
+      want: "1562.34 USD",
+      caret: 3,
+      digits: "1562.34",
+    },
+  ])(
+    "$name: 붙여넣은 숫자가 잘리지 않고 커서가 맞으며 한 번만 알린다",
+    async ({ props, initial = null, at = 0, text, want, caret, digits }) => {
+      const emits: Emit[] = [];
+      await render(
+        <div>
+          <input aria-label="복사할 값" />
+          <Echo emits={emits} initial={initial} {...props} />
+        </div>,
+      );
+      await pasteAt(at, text);
+      await expect.element(textbox()).toHaveValue(want);
+      expect([input().selectionStart, input().selectionEnd]).toEqual([caret, caret]);
+      const change = { value: Number(digits), formattedValue: want, digits, shown: want };
+      expect(emits).toEqual([change]);
+
+      input().blur();
+      await expect.element(textbox()).toHaveValue(want);
+      expect(emits).toEqual([change]);
+    },
+  );
+
+  test.each([
+    { name: "중간", at: [2, 2] },
+    { name: "일부 선택", at: [1, 3] },
+    { name: "전체 선택", at: [0, 8] },
+    { name: "숫자 끝", at: [4, 4] },
+  ] as const)("$name: 공백이나 U를 쳐도 값과 선택이 그대로다", async ({ at }) => {
+    const emits: Emit[] = [];
+    await render(<Echo emits={emits} initial={1234} {...usd} />);
+    for (const key of ["[Space]", "U"]) {
+      await typeAt(at, key);
+      await expect.element(textbox()).toHaveValue("1234 USD");
+      expect([input().selectionStart, input().selectionEnd]).toEqual(at);
+    }
+    expect(emits).toEqual([]);
+  });
+
+  test("숫자 사이에 공백을 쳐도 다음 숫자가 들어간다", async () => {
+    const emits: Emit[] = [];
+    await render(<Echo emits={emits} {...usd} />);
+    await typeAt(0, "1[Space]234");
+    await expect.element(textbox()).toHaveValue("1234 USD");
+    expect(emits.map((change) => change.value)).toEqual([1, 12, 123, 1234]);
+  });
+
+  test("suffix에 점이 있어도 소수점을 칠 수 있다", async () => {
+    const emits: Emit[] = [];
+    await render(<Echo emits={emits} groupStyle={0} suffix=" p.a." />);
+    await typeAt(0, "1.5");
+    await expect.element(textbox()).toHaveValue("1.5 p.a.");
+    expect(emits.map((change) => change.digits)).toEqual(["1", "1.", "1.5"]);
   });
 });
 
