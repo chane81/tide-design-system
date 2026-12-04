@@ -247,6 +247,254 @@ describe("Calendar", () => {
     for (const button of hidden) expect(getComputedStyle(button).display).toBe("none");
   });
 
+  describe("연도·월 화면", () => {
+    const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
+    const grid = (): HTMLElement => page.getByRole("grid").element() as HTMLElement;
+    /** 연도·월 grid에서 보이는 글자로 칸 버튼을 찾는다. */
+    const item = (label: string): HTMLElement => {
+      const found = [...grid().querySelectorAll<HTMLElement>('[role="button"]')].find(
+        (element) => element.textContent === label,
+      );
+      if (!found) throw new Error(`${label} 칸이 없다`);
+
+      return found;
+    };
+    const labels = (): string[] =>
+      [...grid().querySelectorAll('[role="button"]')].map((element) => element.textContent ?? "");
+
+    test("제목의 연도·월은 각각 버튼이고 제목 글자는 그대로다", async () => {
+      await render(<Harness />);
+
+      expect(heading()).toBe("2026년 12월");
+      await expect.element(button("2026년, 연도 고르기")).toHaveTextContent("2026년");
+      await expect.element(button("12월, 월 고르기")).toHaveTextContent("12월");
+    });
+
+    test("en-US는 월 버튼이 앞이다", async () => {
+      await render(<Harness locale="en-US" />);
+
+      const names = [...document.querySelectorAll("h2 button")].map((element) =>
+        element.getAttribute("aria-label"),
+      );
+      expect(names).toEqual(["December, 월 고르기", "2026, 연도 고르기"]);
+    });
+
+    test("연도 버튼은 10년 묶음과 앞뒤 해를 3열로 보이고 고른 해를 채운다", async () => {
+      await render(<Harness value="2026-03-15" />);
+
+      await button("2026년, 연도 고르기").click();
+
+      await expect.poll(heading).toBe("2020-2029");
+      expect(grid()).toHaveAccessibleName("연도, 2020-2029");
+      expect(labels()).toEqual([
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026",
+        "2027",
+        "2028",
+        "2029",
+        "2030",
+      ]);
+      expect([...grid().querySelectorAll("tr")].map((row) => row.children.length)).toEqual([
+        3, 3, 3, 3,
+      ]);
+      expect(item("2019")).toHaveAttribute("data-outside");
+      expect(item("2030")).toHaveAttribute("data-outside");
+      expect(item("2021")).not.toHaveAttribute("data-outside");
+      // forced-colors는 글자를 CanvasText로 바꾼다. 묶음은 제목이 알려 준다.
+      if (!matchMedia("(forced-colors: active)").matches) {
+        expect(getComputedStyle(item("2019")).color).not.toBe(getComputedStyle(item("2021")).color);
+      }
+      expect(item("2026")).toHaveAttribute("data-selected");
+      expect(item("2026").closest("td")).toHaveAttribute("aria-selected", "true");
+      await expect.poll(focusedDay).toBe("2026");
+    });
+
+    test("칸은 24px 이상이고 칸 사이에 틈이 있으며 날짜 화면과 폭이 같다", async () => {
+      await render(<Harness />);
+      const dayWidth = page.getByRole("grid").element().getBoundingClientRect().width;
+
+      await button("2026년, 연도 고르기").click();
+      await expect.poll(heading).toBe("2020-2029");
+
+      expect(grid().getBoundingClientRect().width).toBeCloseTo(dayWidth, 0);
+      const first = item("2019").getBoundingClientRect();
+      const second = item("2020").getBoundingClientRect();
+      expect(first.width).toBeGreaterThanOrEqual(24);
+      expect(first.height).toBeGreaterThanOrEqual(24);
+      expect(second.left - first.right).toBeGreaterThanOrEqual(4);
+    });
+
+    test("이전·다음 10년 버튼으로 묶음을 옮긴다", async () => {
+      await render(<Harness />);
+      await button("2026년, 연도 고르기").click();
+
+      await button("다음 10년").click();
+      await expect.poll(heading).toBe("2030-2039");
+      await button("이전 10년").click();
+      await button("이전 10년").click();
+      await expect.poll(heading).toBe("2010-2019");
+    });
+
+    test("해를 고르면 그 해의 월 화면, 달을 고르면 그 달의 날짜 화면이고 값은 그대로다", async () => {
+      const onValueChange = vi.fn();
+      await render(<Harness value="2026-12-15" onValueChange={onValueChange} />);
+      await button("2026년, 연도 고르기").click();
+
+      await userEvent.click(item("2028"));
+
+      await expect.element(button("2028년, 연도 고르기")).toBeInTheDocument();
+      expect(grid()).toHaveAccessibleName("월, 2028년");
+      expect(labels()).toEqual([
+        "1월",
+        "2월",
+        "3월",
+        "4월",
+        "5월",
+        "6월",
+        "7월",
+        "8월",
+        "9월",
+        "10월",
+        "11월",
+        "12월",
+      ]);
+      await expect.poll(focusedDay).toBe("12월");
+      expect(document.querySelector("[data-selected]")).toBeNull();
+
+      await userEvent.click(item("3월"));
+
+      await expect.poll(heading).toBe("2028년 3월");
+      await expect.poll(focusedDay).toBe("15");
+      expect(currentValue()).toBe("2026-12-15");
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("월 버튼은 월 화면을 바로 열고 고른 달을 채운다. 제목 해 버튼은 연도 화면으로 간다", async () => {
+      await render(<Harness value="2026-12-15" />);
+
+      await button("12월, 월 고르기").click();
+
+      await expect.element(button("2026년, 연도 고르기")).toBeInTheDocument();
+      expect(item("12월")).toHaveAttribute("data-selected");
+      await button("이전 해").click();
+      await expect.element(button("2025년, 연도 고르기")).toBeInTheDocument();
+      expect(document.querySelector("[data-selected]")).toBeNull();
+
+      await button("2025년, 연도 고르기").click();
+      await expect.poll(heading).toBe("2020-2029");
+    });
+
+    test("묶음 밖 흐린 해도 누르면 그 해의 월 화면으로 간다", async () => {
+      await render(<Harness />);
+      await button("2026년, 연도 고르기").click();
+
+      await userEvent.click(item("2019"));
+
+      await expect.element(button("2019년, 연도 고르기")).toBeInTheDocument();
+    });
+
+    test("min·max 밖의 해·달은 막히고 이전·다음 버튼도 막힌다", async () => {
+      await render(<Harness referenceDate="2026-06-10" min="2024-03-10" max="2031-06-01" />);
+      await button("2026년, 연도 고르기").click();
+
+      expect(item("2023").closest("td")).toHaveAttribute("aria-disabled", "true");
+      expect(item("2023")).toHaveAttribute("aria-disabled", "true");
+      expect(getComputedStyle(item("2023")).textDecorationLine).toBe("line-through");
+      expect(item("2024")).not.toHaveAttribute("aria-disabled");
+      await expect.element(button("이전 10년")).toBeDisabled();
+      await userEvent.click(item("2023"), { force: true });
+      expect(heading()).toBe("2020-2029");
+
+      await button("다음 10년").click();
+      await expect.poll(heading).toBe("2030-2039");
+      expect(item("2032")).toHaveAttribute("aria-disabled", "true");
+      await expect.element(button("다음 10년")).toBeDisabled();
+      await button("이전 10년").click();
+      await expect.poll(heading).toBe("2020-2029");
+
+      await userEvent.click(item("2024"));
+      await expect.element(button("2024년, 연도 고르기")).toBeInTheDocument();
+      expect(item("2월")).toHaveAttribute("aria-disabled", "true");
+      expect(item("3월")).not.toHaveAttribute("aria-disabled");
+      await expect.element(button("이전 해")).toBeDisabled();
+      // 6월에서 들어왔으므로 6월에 포커스한다.
+      await expect.poll(focusedDay).toBe("6월");
+      await press("{Home}");
+      await expect.poll(focusedDay).toBe("3월");
+    });
+
+    test("방향키로 칸을 옮기고 묶음을 넘으면 묶음이 바뀐다. Enter·Space로 고른다", async () => {
+      await render(<Harness />);
+      await button("2026년, 연도 고르기").click();
+      await expect.poll(focusedDay).toBe("2026");
+
+      await press("{ArrowRight}");
+      await expect.poll(focusedDay).toBe("2027");
+      await press("{ArrowDown}");
+      await expect.poll(focusedDay).toBe("2030");
+      expect(heading()).toBe("2030-2039");
+      await press("{ArrowUp}");
+      await expect.poll(focusedDay).toBe("2027");
+      await press("{PageDown}");
+      await expect.poll(focusedDay).toBe("2037");
+      await press("{PageUp}");
+      await expect.poll(focusedDay).toBe("2027");
+      await press("{End}");
+      await expect.poll(focusedDay).toBe("2029");
+
+      await press("{Enter}");
+      await expect.element(button("2029년, 연도 고르기")).toBeInTheDocument();
+      await expect.poll(focusedDay).toBe("12월");
+      await press("{ArrowLeft}");
+      await expect.poll(focusedDay).toBe("11월");
+      await press(" ");
+
+      await expect.poll(heading).toBe("2029년 11월");
+      await expect.poll(focusedDay).toBe("4");
+      expect(currentValue()).toBe("");
+    });
+
+    test("Esc는 날짜 화면으로 돌아가고 보이는 달은 그대로다", async () => {
+      await render(<Harness />);
+      await button("12월, 월 고르기").click();
+      await expect.poll(focusedDay).toBe("12월");
+      await press("{ArrowRight}");
+
+      await press("{Escape}");
+
+      await expect.poll(heading).toBe("2026년 12월");
+      await expect.poll(focusedDay).toBe("4");
+    });
+
+    test("열린 채 값이 바뀌면 날짜 화면으로 돌아간다", async () => {
+      function Typing(): ReactElement {
+        const [value, setValue] = useState<string | null>(null);
+
+        return (
+          <I18nProvider locale="ko-KR">
+            <Calendar referenceDate="2026-12-04" value={value} onValueChange={setValue} />
+            <button type="button" onClick={() => setValue("2027-05-01")}>
+              입력
+            </button>
+          </I18nProvider>
+        );
+      }
+      await render(<Typing />);
+      await button("2026년, 연도 고르기").click();
+      await expect.poll(heading).toBe("2020-2029");
+
+      await page.getByRole("button", { name: "입력" }).click();
+
+      await expect.poll(heading).toBe("2027년 5월");
+    });
+  });
+
   describe("오늘 표시", () => {
     afterEach(() => {
       vi.useRealTimers();

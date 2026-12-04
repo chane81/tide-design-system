@@ -621,6 +621,81 @@ describe("칸 포커스로 열기", () => {
   });
 });
 
+describe("연도·월 화면", () => {
+  /** 열린 달력 안에서 이름으로 버튼을 찾는다. */
+  const inDialog = (name: string): HTMLElement => {
+    const found = [
+      ...(dialog()?.querySelectorAll<HTMLElement>('button, [role="button"]') ?? []),
+    ].find((element) => (element.getAttribute("aria-label") ?? element.textContent) === name);
+    if (!found) throw new Error(`${name} 버튼이 없다`);
+
+    return found;
+  };
+
+  test("연도 화면의 Esc는 날짜 화면으로 돌아가고 달력은 닫히지 않는다. 날짜 화면의 Esc는 닫는다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await openCalendar();
+    await userEvent.click(inDialog("2026년, 연도 고르기"));
+    await expect.poll(calendarTitle).toBe("2020-2029");
+    await expect.poll(focusedText).toBe("2026");
+
+    await userEvent.keyboard("{Escape}");
+
+    await expect.poll(calendarTitle).toBe("2026년 12월");
+    expect(dialog()).not.toBeNull();
+    await expect.poll(focusedText).toBe("4");
+    await closeWithEscape();
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
+  });
+
+  test("칸 포커스로 열린 채 마우스로 해·달·날짜를 고르면 값이 들어가고 포커스는 칸으로 돌아온다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.click(inDialog("2026년, 연도 고르기"));
+    await expect.poll(calendarTitle).toBe("2020-2029");
+    expect(dialog()).not.toBeNull();
+    await userEvent.click(inDialog("다음 10년"));
+    await userEvent.click(inDialog("2031"));
+    await userEvent.click(inDialog("3월"));
+    await expect.poll(calendarTitle).toBe("2031년 3월");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(shown()).toBe("2026-12-04");
+
+    const day = [
+      ...(dialog()?.querySelectorAll<HTMLElement>('[role="gridcell"] > div') ?? []),
+    ].find((element) => !element.hidden && element.textContent === "15");
+    await userEvent.click(day as HTMLElement);
+
+    await expectClosed();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2031-03-15");
+    await expect.poll(() => group().contains(document.activeElement)).toBe(true);
+    await userEvent.click(segment("일"));
+    await expect.poll(dialog).not.toBeNull();
+    await userEvent.keyboard("20");
+    await expect.poll(() => onValueChange.mock.lastCall).toEqual(["2031-03-20"]);
+  });
+
+  test("칸 포커스로 열린 채 연도 화면에서 바깥을 누르면 닫힌다", async () => {
+    await render(
+      <div>
+        <p data-testid="outside">바깥</p>
+        <Birthday defaultValue="2026-12-04" />
+      </div>,
+    );
+    await focusSegment("년");
+    await expect.poll(dialog).not.toBeNull();
+    await userEvent.click(inDialog("12월, 월 고르기"));
+    await expect.poll(() => inDialog("2026년, 연도 고르기")).toBeTruthy();
+
+    await userEvent.click(page.getByTestId("outside"));
+
+    await expectClosed();
+  });
+});
+
 describe("제어와 비제어", () => {
   function Controlled({ onValueChange }: { onValueChange: (value: string | null) => void }) {
     const [value, setValue] = useState<string | null>("2026-12-04");
