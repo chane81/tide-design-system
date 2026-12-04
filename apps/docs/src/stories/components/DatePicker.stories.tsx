@@ -523,6 +523,13 @@ export const WithReactHookForm: Story = {
       </form>
     );
   },
+};
+
+/** 「react-hook-form·zod」의 제출 흐름 검사. 문서에서 자동 입력이 보이지 않게 사이드바·문서에서는 숨긴다. */
+export const WithReactHookFormFlow: Story = {
+  ...WithReactHookForm,
+  name: "react-hook-form·zod 흐름",
+  tags: ["!dev", "!autodocs"],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
