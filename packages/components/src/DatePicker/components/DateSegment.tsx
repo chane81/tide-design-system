@@ -4,7 +4,8 @@ import { useRef, type ReactElement } from "react";
 import { useDateSegment } from "react-aria";
 import type { DateFieldState, DateSegment as DateSegmentValue } from "react-stately";
 
-import { segmentClass } from "../constants/datePickerClass";
+import { cn } from "../../_internal/libs/cn";
+import { segmentClass, yearSegmentClass } from "../constants/datePickerClass";
 
 export interface DateSegmentProps {
   readonly segment: DateSegmentValue;
@@ -32,7 +33,7 @@ export function DateSegment({
       aria-invalid={invalid || segmentProps["aria-invalid"] === "true" ? "true" : undefined}
       ref={ref}
       data-segment=""
-      className={segmentClass}
+      className={cn(segmentClass, segment.type === "year" && yearSegmentClass)}
     >
       {segment.isPlaceholder ? placeholder : segment.text}
     </div>

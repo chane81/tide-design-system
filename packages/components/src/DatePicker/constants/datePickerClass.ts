@@ -8,10 +8,13 @@ export const groupClass = "cursor-text tabular-nums";
 
 /**
  * 고른 칸은 primary로 채운다. 칸이 비면 자리표시(`yyyy` 등)를 흐린 글자로 보인다.
- * 좌우 padding이 두 자리 칸도 24px를 넘게 해야 min-w가 여백을 더하지 않아 칸 사이 간격이 같다.
+ * 자리표시 글자는 숫자와 폭이 달라, 값이 있을 때의 좌우 여백을 padding으로 준다.
  */
 export const segmentClass =
-  "inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-1 outline-none data-placeholder:text-muted focus:bg-primary-solid focus:text-on-solid in-data-disabled:text-disabled forced-colors:focus:bg-[Highlight] forced-colors:focus:text-[HighlightText]";
+  "inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm outline-none data-placeholder:px-[calc((var(--spacing)*6-2ch)/2)] data-placeholder:text-muted focus:bg-primary-solid focus:text-on-solid in-data-disabled:text-disabled forced-colors:focus:bg-[Highlight] forced-colors:focus:text-[HighlightText]";
+
+/** 두 자리 칸이 24px 안에 남기는 여백을 연도 칸도 같게 둔다. 숫자 폭은 group의 `tabular-nums`로 `1ch`와 같다. */
+export const yearSegmentClass = "min-w-[calc(var(--spacing)*6+2ch)] data-placeholder:min-w-6";
 
 export const separatorClass = "px-px text-muted in-data-disabled:text-disabled";
 
