@@ -2,14 +2,19 @@
 
 import { GregorianCalendar, toCalendarDate } from "@internationalized/date";
 import { ChevronLeftIcon, ChevronRightIcon } from "@tide-design/icons";
-import { useMemo, useRef, useState, type ReactElement } from "react";
-import { useButton, useCalendar, useLocale, type AriaCalendarProps } from "react-aria";
+import { useMemo, useState, type KeyboardEvent, type ReactElement } from "react";
+import { mergeProps, useCalendar, useLocale, type AriaCalendarProps } from "react-aria";
 import { useCalendarState, type DateValue } from "react-stately";
 
-import { IconButton } from "../../IconButton/IconButton";
-import { calendarClass, calendarHeaderClass, calendarTitleClass } from "../constants/calendarClass";
+import { maxYear, minYear } from "../constants/calendarPicker";
+import { calendarClass, calendarHeaderClass } from "../constants/calendarClass";
+import { clampKey, fromMonthKey, monthKey } from "../libs/calendarPicker";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
 import { CalendarGrid } from "./CalendarGrid";
+import { CalendarMonthView } from "./CalendarMonthView";
+import { CalendarNavButton } from "./CalendarNavButton";
+import { CalendarTitle } from "./CalendarTitle";
+import { CalendarYearView } from "./CalendarYearView";
 
 export interface CalendarProps {
   /** 고른 날(ISO `YYYY-MM-DD`). 고르지 않았으면 `null`. */
@@ -31,7 +36,7 @@ export interface CalendarProps {
 // 서기력만 쓴다. 전체 달력 체계를 import하는 createCalendar보다 작다(ADR 0045).
 const createCalendar = (): GregorianCalendar => new GregorianCalendar();
 
-/** DatePicker Popover 안의 달력. 머리(제목·이전/다음 달)와 날짜 grid. */
+/** DatePicker Popover 안의 달력. 날짜 화면에서 제목의 연도·월을 누르면 연도·월 화면으로 바꾼다. */
 export function Calendar({
   value,
   onValueChange,
@@ -60,50 +65,92 @@ export function Calendar({
     autoFocus,
   };
   const state = useCalendarState({ ...calendarProps, locale, createCalendar });
+  // 연도·월 화면은 보이는 달만 옮기고 값은 바꾸지 않는다. 화면 안 포커스 칸은 따로 둔다.
+  const [view, setView] = useState<"day" | "month" | "year">("day");
+  const [pickerKey, setPickerKey] = useState(0);
   // 열린 채 칸에 친 값이 바뀌면 그 달을 보인다. React Aria는 값이 바뀌어도 포커스 날을 옮기지 않는다.
   const [shownValue, setShownValue] = useState(selected);
   if (selected !== shownValue) {
     setShownValue(selected);
+    setView("day");
     if (selected) state.setFocusedDate(selected);
   }
   const {
     calendarProps: rootProps,
     prevButtonProps,
     nextButtonProps,
-    title,
   } = useCalendar(calendarProps, state);
 
-  const prevRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
-  const { buttonProps: prevProps } = useButton(prevButtonProps, prevRef);
-  const { buttonProps: nextProps } = useButton(nextButtonProps, nextRef);
+  const yearMin = minValue?.year ?? minYear;
+  const yearMax = maxValue?.year ?? maxYear;
+  const monthMin = monthKey(minValue ?? { year: minYear, month: 1 });
+  const monthMax = monthKey(maxValue ?? { year: maxYear, month: 12 });
+
+  const openYearView = (year: number): void => {
+    setPickerKey(clampKey(year, yearMin, yearMax));
+    setView("year");
+  };
+  const openMonthView = (year: number): void => {
+    const key = monthKey({ year, month: state.focusedDate.month });
+    setPickerKey(clampKey(key, monthMin, monthMax));
+    setView("month");
+  };
+  const showDays = (): void => {
+    state.setFocused(true);
+    setView("day");
+  };
+  const showMonth = (key: number): void => {
+    state.setFocusedDate(state.focusedDate.set(fromMonthKey(key)));
+    showDays();
+  };
+  // 연도·월 화면의 Esc는 날짜 화면으로 돌아간다. Popover까지 올라가 달력이 닫히지 않게 막는다.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (view === "day" || event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    showDays();
+  };
 
   return (
-    <div {...rootProps} className={calendarClass}>
-      <div className={calendarHeaderClass}>
-        <IconButton
-          {...prevProps}
-          ref={prevRef}
-          aria-label={prevButtonProps["aria-label"] ?? ""}
-          variant="ghost"
-          color="neutral"
-          size="sm"
-        >
-          <ChevronLeftIcon />
-        </IconButton>
-        <h2 className={calendarTitleClass}>{title}</h2>
-        <IconButton
-          {...nextProps}
-          ref={nextRef}
-          aria-label={nextButtonProps["aria-label"] ?? ""}
-          variant="ghost"
-          color="neutral"
-          size="sm"
-        >
-          <ChevronRightIcon />
-        </IconButton>
-      </div>
-      <CalendarGrid state={state} />
+    <div {...mergeProps(rootProps, { onKeyDown })} className={calendarClass}>
+      {view === "year" ? (
+        <CalendarYearView
+          focusedYear={pickerKey}
+          onFocusedYearChange={setPickerKey}
+          selectedYear={selected?.year ?? null}
+          minYear={yearMin}
+          maxYear={yearMax}
+          onSelect={openMonthView}
+        />
+      ) : view === "month" ? (
+        <CalendarMonthView
+          focusedKey={pickerKey}
+          onFocusedKeyChange={setPickerKey}
+          selectedKey={selected ? monthKey(selected) : null}
+          minKey={monthMin}
+          maxKey={monthMax}
+          timeZone={state.timeZone}
+          onSelect={showMonth}
+          onYearPress={() => openYearView(fromMonthKey(pickerKey).year)}
+        />
+      ) : (
+        <>
+          <div className={calendarHeaderClass}>
+            <CalendarNavButton {...prevButtonProps}>
+              <ChevronLeftIcon />
+            </CalendarNavButton>
+            <CalendarTitle
+              state={state}
+              onYearPress={() => openYearView(state.focusedDate.year)}
+              onMonthPress={() => openMonthView(state.focusedDate.year)}
+            />
+            <CalendarNavButton {...nextButtonProps}>
+              <ChevronRightIcon />
+            </CalendarNavButton>
+          </div>
+          <CalendarGrid state={state} />
+        </>
+      )}
     </div>
   );
 }
