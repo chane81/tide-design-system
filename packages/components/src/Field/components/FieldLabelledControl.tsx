@@ -1,7 +1,7 @@
 "use client";
 // 서버 컴포넌트인 Field 대신 group 입력 등록 상태를 갖는다. label과 입력을 함께 그려야 등록에 따라 label을 바꿀 수 있다.
 
-import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { FieldContext, type FieldContextValue } from "../../_internal/hooks/useFieldControl";
 
@@ -23,10 +23,15 @@ export function FieldLabelledControl({
   children,
 }: FieldLabelledControlProps): ReactElement {
   const [hasGroupInput, setHasGroupInput] = useState(false);
-  const registerGroupInput = useCallback(() => {
+  const labelClickRef = useRef<(() => void) | undefined>(undefined);
+  const registerGroupInput = useCallback((onLabelClick?: () => void) => {
+    labelClickRef.current = onLabelClick;
     setHasGroupInput(true);
 
-    return () => setHasGroupInput(false);
+    return () => {
+      labelClickRef.current = undefined;
+      setHasGroupInput(false);
+    };
   }, []);
   const contextValue = useMemo(
     () => ({ ...value, registerGroupInput }),
@@ -37,7 +42,12 @@ export function FieldLabelledControl({
     <>
       {/* label for는 입력 요소 하나만 가리키므로 묶음·group 입력은 aria-labelledby로 이 요소를 가리킨다(ADR 0013). */}
       {group || hasGroupInput ? (
-        <span id={value.labelId} className={labelClass}>
+        <span
+          id={value.labelId}
+          // <label for>처럼 누르면 group 입력의 첫 칸으로 포커스를 보낸다. 키보드 사용자는 입력에 바로 Tab한다.
+          onClick={hasGroupInput ? () => labelClickRef.current?.() : undefined}
+          className={labelClass}
+        >
           {label}
         </span>
       ) : (
