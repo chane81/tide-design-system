@@ -555,6 +555,27 @@ describe("칸 포커스로 열기", () => {
     await expectClosed();
   });
 
+  test("달력 안 버튼으로 포커스가 옮겨 간 뒤 바깥을 누르면 닫히고 돌아온 포커스로 다시 열리지 않는다", async () => {
+    const onOpenChange = vi.fn();
+    await render(
+      <div>
+        <p data-testid="outside">바깥</p>
+        <Birthday defaultValue="2026-12-04" onOpenChange={onOpenChange} />
+      </div>,
+    );
+    await focusSegment("년");
+    await expect.poll(dialog).not.toBeNull();
+    await userEvent.click(page.getByRole("button", { name: "이전" }));
+    await expect.poll(calendarTitle).toBe("2026년 11월");
+
+    await userEvent.click(page.getByTestId("outside"));
+
+    await expectClosed();
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
   test("readOnly·disabled면 열지 않는다", async () => {
     const onOpenChange = vi.fn();
     const { rerender } = await render(

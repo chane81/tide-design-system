@@ -44,10 +44,22 @@ export function useOpenOnFocus({
   const [fieldMode, setFieldMode] = useState(false);
   if (fieldMode && !state.isOpen) setFieldMode(false);
 
+  // 퇴장 전환이 없으면 닫는 commit에서 Popover가 빠져 activeElement로는 알 수 없다. focusin으로 따로 기억한다.
+  const focusInPopoverRef = useRef(false);
+  useEffect(() => {
+    const track = (event: globalThis.FocusEvent): void => {
+      focusInPopoverRef.current = isInside(popoverRef, event.target);
+    };
+    document.addEventListener("focusin", track, true);
+
+    return () => document.removeEventListener("focusin", track, true);
+  }, [popoverRef]);
+
   // Popover 안에서 닫히면 FocusScope가 나중에(퇴장 뒤 rAF) 포커스를 돌려준다. 그 포커스로는 다시 열지 않는다.
   const restoringRef = useRef(false);
   useEffect(() => {
-    if (state.isOpen || !isInside(popoverRef, document.activeElement)) return;
+    if (state.isOpen || !focusInPopoverRef.current) return;
+    focusInPopoverRef.current = false;
     restoringRef.current = true;
     const clear = (): void => {
       restoringRef.current = false;
