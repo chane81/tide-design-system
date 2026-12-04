@@ -39,6 +39,7 @@ export default defineConfig({
             "react-aria",
             "react-stately",
             "react-dom",
+            "react-dom/server",
             "react-number-format",
           ],
         },

@@ -1,12 +1,40 @@
 // 이름·설명은 브라우저가 계산한 접근 가능한 이름·설명으로 단언한다.
-import { useState, type ReactElement } from "react";
+import { act, useState, type ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 import { Field } from "./Field";
 import { Input } from "../Input/Input";
+import { NumberFormatInput } from "../NumberFormatInput/NumberFormatInput";
 import { Textarea } from "../Textarea/Textarea";
+import {
+  useFieldGroupControl,
+  type FieldGroupControlInput,
+} from "../_internal/hooks/useFieldGroupControl";
+
+/** DatePicker처럼 세그먼트를 담은 group 입력. Field에 group 입력임을 알린다. */
+function SegmentInput(props: FieldGroupControlInput): ReactElement {
+  const { invalid, disabled, required, ...group } = useFieldGroupControl(props);
+
+  return (
+    <div
+      role="group"
+      {...group}
+      data-invalid={invalid ? "" : undefined}
+      data-disabled={disabled ? "" : undefined}
+    >
+      <input
+        aria-label="연"
+        aria-invalid={invalid || undefined}
+        disabled={disabled}
+        required={required}
+      />
+    </div>
+  );
+}
 
 describe("label 연결", () => {
   test("label이 입력창의 이름이 되고, label을 누르면 입력창에 포커스가 간다", async () => {
@@ -81,6 +109,115 @@ describe("label 연결", () => {
     );
     await expect.element(page.getByRole("textbox", { name: "이메일" })).toBeDisabled();
     expect(page.getByTestId("field").element()).toHaveAttribute("data-disabled", "");
+  });
+});
+
+describe("group 입력 자동 연결", () => {
+  test("group 입력을 group 없이 넣어도 label이 aria-labelledby로 이름이 되고 <label for>가 남지 않는다", async () => {
+    await render(
+      <Field label="생일" data-testid="field">
+        <SegmentInput />
+      </Field>,
+    );
+    const group = page.getByRole("group", { name: "생일" });
+    await expect.element(group).toBeInTheDocument();
+    const root = page.getByTestId("field").element();
+    expect(root.querySelector("label")).toBeNull();
+    const labelId = group.element().getAttribute("aria-labelledby")!;
+    expect(root.querySelector(`#${CSS.escape(labelId)}`)?.textContent).toBe("생일");
+  });
+
+  test("설명·오류·invalid·disabled·required 연결이 유지된다", async () => {
+    await render(
+      <Field
+        label="생일"
+        description="연-월-일로 씁니다."
+        error="날짜를 확인하세요."
+        disabled
+        required
+      >
+        <SegmentInput />
+      </Field>,
+    );
+    const group = page.getByRole("group", { name: "생일" });
+    await expect
+      .element(group)
+      .toHaveAccessibleDescription("연-월-일로 씁니다. 날짜를 확인하세요.");
+    await expect.element(group).toHaveAttribute("data-invalid", "");
+    await expect.element(group).toHaveAttribute("data-disabled", "");
+    expect(group.element()).not.toHaveAttribute("aria-invalid");
+    const segment = page.getByRole("textbox", { name: "연" });
+    await expect.element(segment).toHaveAttribute("aria-invalid", "true");
+    await expect.element(segment).toBeDisabled();
+    await expect.element(segment).toBeRequired();
+  });
+
+  test("htmlFor는 group의 id가 된다", async () => {
+    await render(
+      <Field label="생일" htmlFor="birthday">
+        <SegmentInput />
+      </Field>,
+    );
+    expect(page.getByRole("group", { name: "생일" }).element()).toHaveAttribute("id", "birthday");
+  });
+
+  test("group 입력이 빠지면 label이 다시 <label for>가 된다", async () => {
+    function Toggle(): ReactElement {
+      const [segment, setSegment] = useState(true);
+
+      return (
+        <>
+          <Field label="날짜">{segment ? <SegmentInput /> : <Input />}</Field>
+          <button type="button" onClick={() => setSegment(false)}>
+            바꾸기
+          </button>
+        </>
+      );
+    }
+    await render(<Toggle />);
+    await expect.element(page.getByRole("group", { name: "날짜" })).toBeInTheDocument();
+
+    await userEvent.click(page.getByRole("button", { name: "바꾸기" }));
+    const input = page.getByRole("textbox", { name: "날짜" });
+    await expect.element(input).toBeInTheDocument();
+    expect(document.querySelector("label")?.htmlFor).toBe(input.element().id);
+  });
+
+  test("서버 HTML은 <label for>로 그리고, hydration 뒤 오류 없이 aria-labelledby 연결로 바뀐다", async () => {
+    const app = (
+      <Field label="생일">
+        <SegmentInput />
+      </Field>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(app);
+    document.body.append(container);
+    expect(container.querySelector("label")).not.toBeNull();
+
+    const onRecoverableError = vi.fn();
+    const root = await act(async () => hydrateRoot(container, app, { onRecoverableError }));
+    try {
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(container.querySelector("label")).toBeNull();
+      await expect.element(page.getByRole("group", { name: "생일" })).toBeInTheDocument();
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+});
+
+describe("알리지 않는 입력은 <label for>로 연결된다", () => {
+  test.each([
+    ["Input", <Input key="input" />],
+    ["Textarea", <Textarea key="textarea" />],
+    ["NumberFormatInput", <NumberFormatInput key="number" />],
+  ])("%s", async (_, control) => {
+    await render(<Field label="값">{control}</Field>);
+    const textbox = page.getByRole("textbox", { name: "값" });
+    await expect.element(textbox).toBeInTheDocument();
+    expect(document.querySelector("label")?.htmlFor).toBe(textbox.element().id);
+    expect(textbox.element()).not.toHaveAttribute("aria-labelledby");
   });
 });
 
