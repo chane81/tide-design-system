@@ -177,7 +177,7 @@ _Avoid_: Autocomplete(자유 입력을 받는 것으로 읽힘), Typeahead(Menu�
 _Avoid_: NumberField·NumericInput(증감 버튼이 있는 spinbutton으로 읽힘), MaskedInput, PatternInput, format(라이브러리 prop 이름)
 
 **DatePicker (날짜 선택)**:
-날짜 하나를 고르는 입력(`DatePicker`). 연·월·일 **세그먼트**(칸마다 `spinbutton`)에 숫자를 치거나 ↑↓로 바꾸고, 안의 달력 버튼으로 Popover 달력(`grid`)을 열어 고른다. 값은 시각 없는 날짜이고 `value`·`onValueChange`·폼 제출 모두 ISO 문자열 `"YYYY-MM-DD"`다. **표시 형식**(`format`, 기본 `yyyy-MM-dd`, 대소문자 구분)은 칸 순서와 구분자만 바꾸고 값은 바꾸지 않는다. `locale`(기본 `ko-KR`)은 달력의 제목·요일·주 시작과 스크린리더 문구를 정한다. Field 안에 넣으면 `group` 없이도 label·설명·오류가 연결된다. 달력과 세그먼트 입력은 따로 공개하지 않는다(ADR 0045). 옵션 몇 개 중 고르는 것은 Select다.
+날짜 하나를 고르는 입력(`DatePicker`). 연·월·일 **세그먼트**(칸마다 `spinbutton`)에 숫자를 치거나 ↑↓로 바꾸고, 안의 달력 버튼으로 Popover 달력(`grid`)을 열어 고른다. 값은 시각 없는 날짜이고 `value`·`onValueChange`·폼 제출 모두 ISO 문자열 `"YYYY-MM-DD"`다. **표시 형식**(`format`, 기본 `yyyy-MM-dd`, 대소문자 구분)은 칸 순서와 구분자만 바꾸고 값은 바꾸지 않는다. `locale`(기본 `ko-KR`)은 달력의 제목·요일·주 시작과 스크린리더 문구를 정한다. Field 안에 넣으면 `group` 없이도 label·설명·오류가 연결된다. 고를 수 없는 날은 `isDateUnavailable`로 막는다. `"weekend"`는 `locale`의 주말이고, 함수는 날짜와 요일 정보 `DateUnavailableInfo`(`isWeekend`, locale과 무관하게 0=일요일인 `dayOfWeek`)를 받는다. 달력과 세그먼트 입력은 따로 공개하지 않는다(ADR 0045). 옵션 몇 개 중 고르는 것은 Select다.
 _Avoid_: DateInput·DateField(달력 없는 입력으로 읽힘. DateField는 React Aria 내부 이름), Calendar(달력 부분만 가리킴), 네이티브 date input(모양과 값 모델이 갈림)
 
 **세그먼트 (Segment)**:

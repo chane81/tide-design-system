@@ -75,6 +75,8 @@
 - 연도·월 화면의 버튼·grid 이름(「연도 고르기」「이전 10년」 등)은 `locale`과 무관하게 한국어다. React Aria에 맞는 번역 문구가 없다. `Intl.DisplayNames`의 `dateTimeField`는 한국어 「년」이라 이름으로 쓰기 어렵다.
 - 실제 스크린리더에서 화면 전환 낭독(grid 이름, 제목 `aria-live`)은 확인하지 않았다.
 
+- **막힌 날 프리셋과 요일 정보(사용자 결정 2026-12-04, [티켓 11](../progress/date-picker/issues/11-date-unavailable-preset.md)):** `isDateUnavailable`는 `"weekend"`도 받고, 함수는 두 번째 인자 `DateUnavailableInfo`(`isWeekend`·`dayOfWeek`)를 받는다. 주말은 `locale`을 따른다(@internationalized/date 3.12.4 `isWeekend`, 금·토 주말 지역 포함). `dayOfWeek`는 locale·주 시작과 무관하게 0 일요일 … 6 토요일이다(`getDayOfWeek(date, locale, "sun")`). 앱이 ISO 문자열을 `new Date(date)`로 읽어 UTC 때문에 하루 밀리는 일을 막고, 한 인자 함수는 그대로 동작한다. 막힌 날·범위 밖 날을 쳤을 때 기본 오류 문구는 붙이지 않는다. React Aria 기본 문구는 `navigator.language`를 따라 `locale`과 어긋나고, 서버 Component인 Field가 안쪽 입력의 문구를 받으려면 Field 공용 구조를 바꿔야 해서다. 문구는 앱이 Field `error`로 준다.
+
 ## 연도·월 화면 (티켓 10)
 
 - **전환:** 날짜 화면 제목 연도 → 연도 화면, 월 → 월 화면. 연도 화면에서 해 → 월 화면, 월 화면에서 달 → 그 달의 날짜 화면. 해를 고른 뒤 월 화면으로 가는 것은 사용자가 참고로 준 한 디자인 시스템의 날짜 picker가 연도 → 월 → 날짜 순으로 내려가는 동작을 따랐다. 월 화면 제목(해)은 연도 화면으로 간다. 연도 화면 제목(`2020-2029`)은 누르는 곳이 아니다. 100년 단위 화면은 두지 않는다(«»와 PageUp/PageDown으로 10년씩 옮긴다).

@@ -19,6 +19,7 @@
 | [08](issues/08-date-range-picker.md)                   | DateRangePicker(2차)                                            | needs-triage    | 07         |
 | [09](issues/09-open-on-focus.md)                       | 입력 칸 포커스로 달력 열기                                      | resolved        | 07         |
 | [10](issues/10-year-month-view.md)                     | 달력 연도·월 화면                                               | resolved        | 09         |
+| [11](issues/11-date-unavailable-preset.md)             | `isDateUnavailable` 주말 프리셋과 요일 정보                     | resolved        | 10         |
 
 ## 단계
 
