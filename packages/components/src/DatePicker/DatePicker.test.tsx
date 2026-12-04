@@ -1,0 +1,563 @@
+import { act, useState, type ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { commands, page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+
+import { captureExit } from "../../test/motion";
+import { Button } from "../Button/Button";
+import { Field } from "../Field/Field";
+import { DatePicker, type DatePickerProps } from "./index";
+
+/** Field label 「생일」 안의 DatePicker. */
+function Birthday(props: Partial<DatePickerProps>): ReactElement {
+  return (
+    <div data-theme="light">
+      <Field label="생일">
+        <DatePicker data-testid="group" name="birthday" {...props} />
+      </Field>
+      <button type="button" data-testid="after">
+        다음
+      </button>
+    </div>
+  );
+}
+
+const group = (): HTMLElement => page.getByTestId("group").element() as HTMLElement;
+/** 구분자를 포함해 화면에 보이는 입력 글자 */
+const shown = (): string => group().textContent ?? "";
+const segments = (): HTMLElement[] => [
+  ...group().querySelectorAll<HTMLElement>('[role="spinbutton"]'),
+];
+const segment = (name: "년" | "월" | "일"): HTMLElement => {
+  const found = segments().find((element) => element.getAttribute("aria-label")?.startsWith(name));
+  if (!found) throw new Error(`${name} 칸이 없다`);
+
+  return found;
+};
+const calendarButton = (): HTMLButtonElement =>
+  group().querySelector<HTMLButtonElement>("button") as HTMLButtonElement;
+const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]');
+const hiddenInput = (): HTMLInputElement =>
+  group().querySelector<HTMLInputElement>("input") as HTMLInputElement;
+const focusedText = (): string => document.activeElement?.textContent ?? "";
+
+async function focusSegment(name: "년" | "월" | "일"): Promise<void> {
+  await userEvent.click(segment(name));
+  await expect.poll(() => document.activeElement).toBe(segment(name));
+}
+
+async function openCalendar(): Promise<void> {
+  await userEvent.click(calendarButton());
+  await expect.poll(dialog).not.toBeNull();
+  await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
+}
+
+async function expectClosed(): Promise<void> {
+  await expect.poll(dialog).toBeNull();
+}
+
+describe("세그먼트 입력", () => {
+  test("숫자를 치면 칸이 찰 때마다 다음 칸으로 가고, 세 칸이 다 차면 ISO 값으로 한 번 부른다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday onValueChange={onValueChange} />);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(segment("년"));
+
+    await userEvent.keyboard("2026");
+    await expect.poll(() => document.activeElement).toBe(segment("월"));
+    await userEvent.keyboard("12");
+    await expect.poll(() => document.activeElement).toBe(segment("일"));
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("4");
+
+    await expect.poll(shown).toBe("2026-12-04");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-12-04");
+    expect(hiddenInput().value).toBe("2026-12-04");
+  });
+
+  test("↑↓로 칸 값을 하나씩 바꾼다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await focusSegment("일");
+
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.poll(shown).toBe("2026-12-05");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(shown).toBe("2026-12-04");
+    expect(onValueChange.mock.calls).toEqual([["2026-12-05"], ["2026-12-04"]]);
+  });
+
+  test("Backspace로 칸을 모두 지우면 null로 부르고 자리표시가 보인다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await focusSegment("일");
+
+    // 칸이 비면 Backspace가 앞 칸으로 간다. 연도는 한 자리씩 지워진다.
+    for (let press = 0; press < 12 && shown() !== "yyyy-MM-dd"; press += 1) {
+      await userEvent.keyboard("{Backspace}");
+    }
+
+    await expect.poll(shown).toBe("yyyy-MM-dd");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(hiddenInput().value).toBe("");
+  });
+});
+
+describe("format", () => {
+  test.each([
+    [undefined, "2026-12-04", ["년", "월", "일"]],
+    ["yyyy.MM.dd", "2026.12.04", ["년", "월", "일"]],
+    ["yyyy/MM/dd", "2026/12/04", ["년", "월", "일"]],
+    ["dd.MM.yyyy", "04.12.2026", ["일", "월", "년"]],
+  ])("format %s이면 %s로 보이고 칸 순서가 형식을 따른다", async (format, text, order) => {
+    await render(<Birthday defaultValue="2026-12-04" format={format} />);
+
+    await expect.poll(shown).toBe(text);
+    expect(segments().map((element) => element.getAttribute("aria-label")?.split(",")[0])).toEqual(
+      order,
+    );
+    expect(hiddenInput().value).toBe("2026-12-04");
+  });
+
+  test("한 자리 월·일도 0을 채운다", async () => {
+    await render(<Birthday defaultValue="2026-03-09" />);
+    await expect.poll(shown).toBe("2026-03-09");
+  });
+
+  test("빈 칸에는 토큰이 자리표시로 보이고, 구분자는 스크린리더에서 숨긴다", async () => {
+    await render(<Birthday format="dd.MM.yyyy" />);
+
+    await expect.poll(shown).toBe("dd.MM.yyyy");
+    expect(segments().every((element) => element.hasAttribute("data-placeholder"))).toBe(true);
+    const separators = [...group().querySelectorAll('[aria-hidden="true"]')].filter(
+      (element) => element.textContent === ".",
+    );
+    expect(separators).toHaveLength(2);
+  });
+
+  test("잘못된 format(소문자 mm)이면 경고하고 기본 형식을 쓴다", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await render(<Birthday defaultValue="2026-12-04" format="yyyy.mm.dd" />);
+
+      await expect.poll(shown).toBe("2026-12-04");
+      expect(warn.mock.calls.some(([message]) => String(message).includes("yyyy.mm.dd"))).toBe(
+        true,
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('locale="en-US"여도 칸 순서는 format을 따르고 칸 이름만 영어가 된다', async () => {
+    await render(<Birthday defaultValue="2026-12-04" locale="en-US" />);
+
+    await expect.poll(shown).toBe("2026-12-04");
+    expect(segments().map((element) => element.getAttribute("aria-label")?.split(",")[0])).toEqual([
+      "year",
+      "month",
+      "day",
+    ]);
+  });
+});
+
+describe("칸 순서와 이름(스크린리더)", () => {
+  test("locale과 다른 순서(dd.MM.yyyy, en-US)로 그려도 ←→가 DOM 순서대로 움직인다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" format="dd.MM.yyyy" locale="en-US" />);
+    await userEvent.tab();
+    expect(focusedText()).toBe("04");
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedText()).toBe("12");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedText()).toBe("2026");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(calendarButton());
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedText()).toBe("2026");
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedText()).toBe("04");
+  });
+
+  test("각 칸은 년·월·일과 Field label로 읽힌다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" format="dd.MM.yyyy" />);
+
+    await expect.element(page.getByRole("group", { name: "생일" })).toBeInTheDocument();
+    await expect.element(segment("일")).toHaveAccessibleName("일, 생일");
+    await expect.element(segment("월")).toHaveAccessibleName("월, 생일");
+    await expect.element(segment("년")).toHaveAccessibleName("년, 생일");
+    expect(segment("일")).toHaveAttribute("aria-valuetext");
+  });
+});
+
+describe("달력", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("달력 버튼으로 열면 고른 날에 포커스가 가고, Enter로 고르면 닫히며 값과 포커스가 돌아온다", async () => {
+    const onValueChange = vi.fn();
+    const onOpenChange = vi.fn();
+    await render(
+      <Birthday
+        defaultValue="2026-12-04"
+        onValueChange={onValueChange}
+        onOpenChange={onOpenChange}
+      />,
+    );
+    await expect.element(page.getByRole("button", { name: "달력 생일" })).toBeInTheDocument();
+    await openCalendar();
+    expect(focusedText()).toBe("4");
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedText()).toBe("5");
+    await userEvent.keyboard("{Enter}");
+
+    await expectClosed();
+    await expect.poll(shown).toBe("2026-12-05");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-12-05");
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    await expect.poll(() => document.activeElement).toBe(calendarButton());
+  });
+
+  test("값이 없으면 오늘에 포커스한다", async () => {
+    vi.setSystemTime(new Date(2026, 11, 15, 12));
+    await render(<Birthday />);
+    await openCalendar();
+
+    expect(focusedText()).toBe("15");
+    expect(dialog()?.querySelector("h2")?.textContent).toBe("2026년 12월");
+  });
+
+  test("Esc로 닫으면 값은 그대로이고 포커스가 달력 버튼으로 돌아온다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await openCalendar();
+    const exit = captureExit(dialog() as HTMLElement, () => true);
+
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Escape}");
+
+    await expect(exit).resolves.toBe(true);
+    await expectClosed();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await expect.poll(shown).toBe("2026-12-04");
+    await expect.poll(() => document.activeElement).toBe(calendarButton());
+  });
+
+  test("min·max 밖과 isDateUnavailable 날은 고를 수 없다", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <Birthday
+        defaultValue="2026-12-04"
+        min="2026-12-03"
+        max="2026-12-20"
+        isDateUnavailable={(date) => date === "2026-12-05"}
+        onValueChange={onValueChange}
+      />,
+    );
+    await openCalendar();
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(focusedText()).toBe("5");
+    await userEvent.keyboard("{Enter}");
+    expect(dialog()).not.toBeNull();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{ArrowLeft}");
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedText()).toBe("3");
+  });
+
+  test("범위 밖 날짜를 치면 오류 상태가 된다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" min="2026-12-03" />);
+    await focusSegment("일");
+
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect.poll(shown).toBe("2026-12-02");
+    // native 검증은 포커스가 입력 칸을 떠날 때 오류를 보인다.
+    await userEvent.click(page.getByTestId("after"));
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+    expect(segment("일")).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("제어와 비제어", () => {
+  function Controlled({ onValueChange }: { onValueChange: (value: string | null) => void }) {
+    const [value, setValue] = useState<string | null>("2026-12-04");
+
+    return (
+      <div data-theme="light">
+        <DatePicker
+          aria-label="날짜"
+          data-testid="group"
+          value={value}
+          onValueChange={(next) => {
+            setValue(next);
+            onValueChange(next);
+          }}
+        />
+        <output data-testid="value">{value ?? "null"}</output>
+        <Button onClick={() => setValue("2027-01-31")}>바꾸기</Button>
+        <Button onClick={() => setValue(null)}>비우기</Button>
+      </div>
+    );
+  }
+
+  test("value를 바꾸면 칸이 따라 바뀌고, 입력하면 onValueChange로 알린다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Controlled onValueChange={onValueChange} />);
+    await expect.poll(shown).toBe("2026-12-04");
+
+    await userEvent.click(page.getByRole("button", { name: "바꾸기" }));
+    await expect.poll(shown).toBe("2027-01-31");
+    await userEvent.click(page.getByRole("button", { name: "비우기" }));
+    await expect.poll(shown).toBe("yyyy-MM-dd");
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    await focusSegment("년");
+    await userEvent.keyboard("2026");
+    await userEvent.keyboard("12");
+    await userEvent.keyboard("25");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("2026-12-25");
+    // 일 칸에 2를 친 순간 세 칸이 모두 차 한 번, 5를 더 쳐 25일이 되며 한 번 더 부른다.
+    expect(onValueChange.mock.calls).toEqual([["2026-12-02"], ["2026-12-25"]]);
+  });
+
+  test("제어 값이 바뀌지 않으면 달력에서 골라도 칸은 그대로다", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <div data-theme="light">
+        <DatePicker
+          aria-label="날짜"
+          data-testid="group"
+          value="2026-12-04"
+          onValueChange={onValueChange}
+        />
+      </div>,
+    );
+    await openCalendar();
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Enter}");
+
+    await expectClosed();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-12-05");
+    expect(shown()).toBe("2026-12-04");
+  });
+
+  test("형식이 틀린 value는 빈 값으로 보고 경고한다", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await render(<Birthday value="2026-12-4" />);
+      await expect.poll(shown).toBe("yyyy-MM-dd");
+      expect(warn.mock.calls.some(([message]) => String(message).includes("2026-12-4"))).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe("폼", () => {
+  test("name으로 ISO 값이 제출되고, reset하면 defaultValue로 돌아간다", async () => {
+    const onSubmit = vi.fn();
+    await render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit(Object.fromEntries(new FormData(event.currentTarget)));
+        }}
+      >
+        <Birthday defaultValue="2026-12-04" format="dd.MM.yyyy" />
+        <Button type="submit">보내기</Button>
+        <Button type="reset">되돌리기</Button>
+      </form>,
+    );
+    await userEvent.click(page.getByRole("button", { name: "보내기" }));
+    expect(onSubmit).toHaveBeenLastCalledWith({ birthday: "2026-12-04" });
+
+    await focusSegment("일");
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.poll(shown).toBe("05.12.2026");
+    await userEvent.click(page.getByRole("button", { name: "보내기" }));
+    expect(onSubmit).toHaveBeenLastCalledWith({ birthday: "2026-12-05" });
+
+    await userEvent.click(page.getByRole("button", { name: "되돌리기" }));
+    await expect.poll(shown).toBe("04.12.2026");
+    expect(hiddenInput().value).toBe("2026-12-04");
+  });
+
+  test("required면 빈 값 제출을 막고 첫 칸으로 포커스하며 오류 상태가 된다", async () => {
+    const onSubmit = vi.fn();
+    await render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit(Object.fromEntries(new FormData(event.currentTarget)));
+        }}
+      >
+        <Birthday required />
+        <Button type="submit">보내기</Button>
+      </form>,
+    );
+    expect(hiddenInput()).toHaveAttribute("required");
+
+    await userEvent.click(page.getByRole("button", { name: "보내기" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+  });
+
+  test("form 속성으로 폼 밖에서도 제출된다", async () => {
+    await render(
+      <div>
+        <form id="outer-form" data-testid="form" />
+        <Birthday defaultValue="2026-12-04" form="outer-form" />
+      </div>,
+    );
+    const form = page.getByTestId("form").element() as HTMLFormElement;
+    expect(new FormData(form).get("birthday")).toBe("2026-12-04");
+  });
+});
+
+describe("Field", () => {
+  test("group 없이 넣어도 Field label이 group의 이름이 되고, label을 누르면 첫 칸으로 포커스가 간다", async () => {
+    await render(<Birthday />);
+    const label = page.getByText("생일").element();
+
+    await expect.poll(() => label.tagName).toBe("SPAN");
+    expect(page.getByRole("group", { name: "생일" }).element()).toBe(group());
+    await userEvent.click(label);
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
+  });
+
+  test("설명·오류가 group 설명으로 연결되고 오류 상태가 칸에 전해진다", async () => {
+    await render(
+      <div data-theme="light">
+        <Field label="생일" description="태어난 날을 넣습니다." error="날짜를 넣으세요.">
+          <DatePicker data-testid="group" />
+        </Field>
+      </div>,
+    );
+    await expect
+      .element(page.getByRole("group", { name: "생일" }))
+      .toHaveAccessibleDescription("태어난 날을 넣습니다. 날짜를 넣으세요.");
+    expect(group()).toHaveAttribute("data-invalid", "");
+    expect(group()).not.toHaveAttribute("aria-invalid");
+    expect(segment("년")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("DatePicker에 준 invalid={false}가 Field 오류를 이긴다", async () => {
+    await render(
+      <Field label="생일" error="오류">
+        <DatePicker data-testid="group" invalid={false} />
+      </Field>,
+    );
+    expect(group()).not.toHaveAttribute("data-invalid");
+  });
+
+  test("Field disabled면 칸에 포커스가 가지 않고 달력 버튼이 막히며 제출되지 않는다", async () => {
+    await render(
+      <form data-testid="form">
+        <Field label="생일" disabled>
+          <DatePicker data-testid="group" name="birthday" defaultValue="2026-12-04" />
+        </Field>
+      </form>,
+    );
+    expect(group()).toHaveAttribute("data-disabled", "");
+    expect(segments().every((element) => !element.hasAttribute("tabindex"))).toBe(true);
+    expect(calendarButton()).toBeDisabled();
+    const form = page.getByTestId("form").element() as HTMLFormElement;
+    expect(new FormData(form).has("birthday")).toBe(false);
+  });
+
+  test("readOnly면 칸에 포커스는 가지만 바뀌지 않고, 달력 버튼은 막히며 제출된다", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <form data-testid="form">
+        <Birthday defaultValue="2026-12-04" readOnly onValueChange={onValueChange} />
+      </form>,
+    );
+    await focusSegment("일");
+    await userEvent.keyboard("{ArrowUp}");
+    expect(shown()).toBe("2026-12-04");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(segment("일")).toHaveAttribute("aria-readonly", "true");
+    expect(calendarButton()).toBeDisabled();
+    const form = page.getByTestId("form").element() as HTMLFormElement;
+    expect(new FormData(form).get("birthday")).toBe("2026-12-04");
+  });
+
+  test.each([
+    ["sm", 32],
+    ["md", 40],
+    ["lg", 48],
+  ] as const)("size %s는 높이 %ipx이고 달력 버튼이 그 안에 들어간다", async (size, height) => {
+    await render(<Birthday size={size} />);
+
+    expect(group().getBoundingClientRect().height).toBe(height);
+    const outer = group().getBoundingClientRect();
+    const button = calendarButton().getBoundingClientRect();
+    expect(outer.right - button.right).toBeCloseTo(5, 0);
+    expect(button.top).toBeGreaterThan(outer.top);
+    expect(button.bottom).toBeLessThan(outer.bottom);
+  });
+});
+
+describe("한글 IME", () => {
+  test("칸에 조합 입력을 보내도 값이 깨지지 않는다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await focusSegment("일");
+
+    await commands.imeCompose(["ㄱ", "가"], "가");
+
+    await expect.poll(shown).toBe("2026-12-04");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(hiddenInput().value).toBe("2026-12-04");
+  });
+});
+
+describe("서버 렌더", () => {
+  test("서버 HTML과 hydration 첫 화면이 같고, 칸 순서와 이름이 브라우저 언어에 기대지 않는다", async () => {
+    const app = <Birthday defaultValue="2026-12-04" format="dd.MM.yyyy" />;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(app);
+    document.body.append(container);
+    expect(container.querySelector('[data-testid="group"]')?.textContent).toBe("04.12.2026");
+
+    const onRecoverableError = vi.fn();
+    const root = await act(async () => hydrateRoot(container, app, { onRecoverableError }));
+    try {
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(segment("일")).toHaveAccessibleName("일, 생일");
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
+  });
+});
+
+describe("ref와 나머지 props", () => {
+  test("ref·className·data 속성은 루트 group에 간다", async () => {
+    let element: HTMLDivElement | null = null;
+    await render(
+      <DatePicker
+        aria-label="날짜"
+        data-testid="group"
+        className="custom"
+        ref={(node) => {
+          element = node;
+        }}
+      />,
+    );
+    expect(element).toBe(group());
+    expect(group()).toHaveAttribute("role", "group");
+    expect(group()).toHaveClass("custom");
+    expect(page.getByRole("group", { name: "날짜" }).element()).toBe(group());
+  });
+});
