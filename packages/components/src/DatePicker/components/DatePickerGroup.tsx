@@ -95,8 +95,6 @@ export function DatePickerGroup({
     minValue,
     maxValue,
     isDateUnavailable: unavailable,
-    // false를 넘기면 범위 밖 같은 React Aria 자체 검사까지 끈다.
-    isInvalid: control.invalid || undefined,
     isDisabled: control.disabled,
     isReadOnly: readOnly,
     isRequired: control.required,
@@ -121,7 +119,7 @@ export function DatePickerGroup({
         data-open={state.isOpen ? "" : undefined}
         className={cn(inputSizeClass[size], inputGroupClass, groupClass, className)}
       >
-        <DateSegments fieldProps={aria.fieldProps} parts={parts} />
+        <DateSegments fieldProps={aria.fieldProps} parts={parts} invalid={showInvalid} />
         <IconButton
           {...buttonProps}
           ref={buttonRef}

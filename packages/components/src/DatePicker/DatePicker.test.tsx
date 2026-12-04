@@ -451,6 +451,35 @@ describe("Field", () => {
     expect(segment("년")).toHaveAttribute("aria-invalid", "true");
   });
 
+  test("Field 오류는 보이기만 하고 값이 있으면 폼 제출을 막지 않는다", async () => {
+    const onSubmit = vi.fn();
+    await render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSubmit(Object.fromEntries(new FormData(event.currentTarget)));
+        }}
+      >
+        <Field label="생일" error="서버가 거절했습니다.">
+          <DatePicker data-testid="group" name="birthday" defaultValue="2026-12-04" />
+        </Field>
+        <Button type="submit">보내기</Button>
+      </form>,
+    );
+    expect(group()).toHaveAttribute("data-invalid", "");
+
+    await userEvent.click(page.getByRole("button", { name: "보내기" }));
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ birthday: "2026-12-04" });
+  });
+
+  test("칸은 누르기 쉽게 24px 이상이다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" size="sm" />);
+    for (const element of segments()) {
+      const { width, height } = element.getBoundingClientRect();
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(24);
+    }
+  });
+
   test("DatePicker에 준 invalid={false}가 Field 오류를 이긴다", async () => {
     await render(
       <Field label="생일" error="오류">
