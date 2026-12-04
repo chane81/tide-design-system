@@ -58,8 +58,8 @@
 
 ## 남은 위험
 
-- **세그먼트를 locale과 다른 순서로 그린다.** ←→ 이동이 DOM 순서를 따르는지, 스크린리더가 각 칸을 연·월·일로 읽는지 확인하지 않았다. 구현 티켓의 완료 조건이다.
-- 한글 IME로 세그먼트에 치는 경우, iOS VoiceOver에서 세그먼트가 `textbox`로 바뀌는 경우, 실제 스크린리더는 확인하지 않았다.
+- **세그먼트를 locale과 다른 순서로 그린다.** 티켓 06에서 browser 테스트로 확인했다(2026-12-04). `dd.MM.yyyy` + `en-US`에서도 ←→는 DOM 순서(일→월→년→달력 버튼)로 움직인다. LTR에서 react-aria 3.53.1 `useDatePickerGroup`이 FocusScope의 `focusNext`·`focusPrevious`(DOM 순서)를 쓰기 때문이다. RTL locale은 화면 x좌표로 고르므로 확인하지 않았다. 각 칸의 접근 가능한 이름은 `일, 생일`처럼 locale의 칸 이름 + Field label이다. 서버 렌더와 hydration 첫 화면도 같다. 실제 스크린리더 낭독은 확인하지 않았다.
+- 한글 IME: CDP 조합 입력(`ㄱ`→`가` 확정)을 칸에 보내도 값이 바뀌지 않았다(티켓 06). 실제 입력기, iOS VoiceOver에서 세그먼트가 `textbox`로 바뀌는 경우, 실제 스크린리더는 확인하지 않았다.
 - `useCalendarYearPicker` 등 3.53.1의 새 hook은 export만 확인했다. 연·월 빠른 이동을 넣을 때 다시 조사한다.
 
 ## Consequences

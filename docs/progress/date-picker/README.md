@@ -14,7 +14,7 @@
 | [03](issues/03-adr-date-picker-user-check.md)          | ADR 0045의 「사용자 확인 필요」 항목 정하기                     | resolved        | 01, 02     |
 | [04](issues/04-focus-field-data-invalid.md)            | `focus-field` `data-invalid` 판 + group 입력 class + Field 연결 | ready-for-agent | -          |
 | [05](issues/05-date-picker-calendar.md)                | DatePicker 내부 달력(Calendar)                                  | ready-for-agent | -          |
-| [06](issues/06-date-picker.md)                         | DatePicker(세그먼트 + Popover 달력 + 폼 제출)                   | ready-for-agent | 03, 04, 05 |
+| [06](issues/06-date-picker.md)                         | DatePicker(세그먼트 + Popover 달력 + 폼 제출)                   | resolved        | 03, 04, 05 |
 | [07](issues/07-date-picker-docs.md)                    | DatePicker 문서(스토리·MDX)                                     | ready-for-agent | 06         |
 | [08](issues/08-date-range-picker.md)                   | DateRangePicker(2차)                                            | needs-triage    | 07         |
 

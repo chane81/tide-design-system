@@ -1,6 +1,6 @@
 # 06. DatePicker 만들기(세그먼트 입력 + Popover 달력 + 폼 제출)
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 03, 04, 05
 
@@ -45,3 +45,17 @@ Blocked by: 03, 04, 05
 - changeset 필요: components `minor`급(공개 Component 추가, `@internationalized/date` 의존 추가). bump 단계는 기존 관례를 따른다
 
 ## Comments
+
+### 2026-12-04 구현
+
+- **파일:** `DatePicker.tsx`는 공개 props와 `I18nProvider`만 갖고, `useDatePickerState`+`useDatePicker` 조립은 `components/DatePickerGroup.tsx`로 옮겼다. `useDatePicker`가 버튼 이름(「달력」)·선택 날짜 설명을 `useLocale()`로 만들어 provider 안쪽에서 불러야 하고, 파일 하나에 Component 하나(규칙 7-1)를 지키기 위해서다. 나머지는 범위대로 `DateSegments`·`DateSegment`·`DatePickerPopover`·`DatePickerPopoverInner`, `libs/dateFormat.ts`(+테스트), `constants/{dateFormat,datePickerClass}.ts`.
+- **값:** 같은 문자열이면 같은 `CalendarDate`를 넘기도록 `useMemo`로 묶었다. 새 객체가 오면 React Aria가 입력 중인 칸을 값으로 되돌린다. `onValueChange`는 세 칸이 찰 때마다 부른다(일 칸에 `2`를 치면 `…-02`, 이어 `5`를 치면 `…-25`로 한 번 더).
+- **`invalid`:** `false`를 React Aria에 넘기면 범위 밖 같은 자체 검사까지 꺼지므로 `true`일 때만 넘긴다(Combobox와 같은 우선순위). native 검증이라 범위 밖 오류는 포커스가 칸을 떠날 때 보인다.
+- **label 클릭(티켓 04 질문):** 구현했다. `registerGroupInput(onLabelClick)`·`useFieldGroupControl(props, onLabelClick)`으로 Field의 `<span>` label을 누르면 첫 칸(`[data-segment]`)으로 포커스한다. `<label for>`와 같은 기대이고, React Aria 자체 label(`useDatePicker` `labelProps.onClick` → `focusFirst`)도 같은 동작이다. disabled면 칸에 tabindex가 없어 아무 일도 없다.
+- **NODE_ENV(티켓 05 질문):** 경고를 `libs/warnOnce.ts`로 모았다. `process.env.NODE_ENV`를 `try`로 읽어 번들러가 값으로 바꾸는 식은 그대로 두고, 번들러 없이 `process`가 없으면 배포로 보고 조용히 지나간다. 앱이 Node 타입 없이 타입 검사해도 되게 `process` 모양을 파일 안에서 선언했다(`test/ownProps.test.ts`가 `types: []`로 검사해 드러났다).
+- **미확인 항목 확인:** `dd.MM.yyyy`+`en-US`에서도 ←→가 DOM 순서(일→월→년→달력 버튼)로 움직인다(LTR에서 `useDatePickerGroup`이 FocusScope `focusNext`를 쓴다). 각 칸 이름은 `일, 생일`처럼 locale 칸 이름 + Field label이다. `renderToString`+`hydrateRoot` 테스트로 서버·브라우저 첫 화면이 같고 recoverable error가 없음을 확인했다. ADR 0045 「남은 위험」에 적었다.
+- **한글 IME:** `imeCompose(["ㄱ","가"], "가")`를 일 칸에 보내도 값·숨은 input이 바뀌지 않았다.
+- **smoke-next:** 서버 컴포넌트 page에 `format="dd.MM.yyyy"` DatePicker를 넣고 prerender HTML의 칸 순서·이름·숨은 구분자·숨은 input 값과 DatePicker 파일들의 `"use client"`를 검사한다.
+- **번들(min+gzip):** dist를 Vite 8.3.6 lib 모드(ES, minify, React 제외)로 묶어 쟀다. DatePicker만 360.4KB / 90.8KB. Combobox·Select·Popover·Field·IconButton 묶음 311.7KB / 75.7KB, 여기에 DatePicker를 더하면 495.7KB / 121.6KB로 **증가분 약 45.9KB(gzip)**. 리서치 추정(43.6KB, Tide 코드 제외)과 맞는다.
+- 검증: `pnpm turbo run typecheck test build smoke --affected`(15 task, docs 스토리 테스트·smoke `next build` 포함), `pnpm lint`, `pnpm format:check` 통과.
+- 확인하지 못한 것: 실제 스크린리더 낭독, 실제 한글 입력기, iOS에서 칸이 `textbox`가 되는 경우, RTL locale의 화살표 이동, 다크 Theme에서 칸 포커스 채움 대비(대비 검사 목록에 DatePicker 쌍을 따로 더하지 않았다. 쓰는 Token 쌍은 달력의 고른 날과 같은 `primary-solid`/`on-solid`다), smoke 앱을 브라우저로 열어 본 hydration.
