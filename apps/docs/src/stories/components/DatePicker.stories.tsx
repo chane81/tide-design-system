@@ -138,20 +138,33 @@ export const Limits: Story = {
   },
 };
 
-/** 연도·월 화면: 달력 제목의 연도를 누르면 10년 묶음, 월을 누르면 12달에서 보이는 달을 바로 옮긴다. */
+/** 연도·월 화면: 달력 제목의 연도를 누르면 10년 묶음, 월을 누르면 12달이 보인다. 값이 있으면 고른 해·달이 칸에 바로 들어간다. */
 export const YearMonthView: Story = {
   name: "연도·월 화면",
   args: { defaultValue: "2026-12-04", min: "2024-03-10" },
   decorators: [
-    inField("w-64", { label: "생일", description: "제목의 연도·월을 눌러 옮겨 봅니다." }),
+    inField("w-64", { label: "생일", description: "제목의 연도·월을 눌러 바꿔 봅니다." }),
   ],
   play: async ({ canvasElement }) => {
+    const group = canvasElement.querySelector('[role="group"]:has([role="spinbutton"])');
     const dialog = await openCalendar(canvasElement);
+    const pick = async (label: string): Promise<void> =>
+      userEvent.click(within(within(dialog).getByRole("grid")).getByText(label, { exact: true }));
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "12월, 월 고르기" }));
+    await pick("6월");
+    await waitFor(() => expect(group?.textContent).toBe("2026-06-04"));
+
     await userEvent.click(within(dialog).getByRole("button", { name: "2026년, 연도 고르기" }));
+    await pick("2025");
+    await waitFor(() => expect(group?.textContent).toBe("2025-06-04"));
+    await expect(within(dialog).getByRole("grid", { name: "월, 2025년" })).toBeVisible();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "2025년, 연도 고르기" }));
     await waitFor(() =>
       expect(within(dialog).getByRole("grid", { name: "연도, 2020-2029" })).toBeVisible(),
     );
-    await expect(dialog.ownerDocument.activeElement?.textContent).toBe("2026");
+    await expect(dialog.ownerDocument.activeElement?.textContent).toBe("2025");
   },
 };
 
