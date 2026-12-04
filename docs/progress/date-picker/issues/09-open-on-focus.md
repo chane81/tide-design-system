@@ -15,7 +15,7 @@ Blocked by: 07
 - **포커스:** 칸에 그대로 둔다. 이 경우 Popover는 non-modal(바깥 inert·스크롤 잠금·포커스 가두기 없음)로 둔다. 친 값이 완성되면 달력이 그 달로 따라간다.
 - **닫힘:** 날짜 고르기, Escape(포커스는 칸에 남음), 포커스가 group·Popover 밖으로 나감, 바깥 클릭.
 - **다시 열지 않음:** Escape로 닫은 뒤, 달력에서 고른 뒤 칸·버튼으로 돌아오는 포커스. 포커스만으로는 열지 않고, 그 칸을 다시 누르면 연다.
-- **달력 버튼:** 지금처럼 열고 달력 grid로 포커스를 옮긴다. 이미 칸 포커스로 열려 있으면 grid로 포커스만 옮긴다.
+- **달력 아이콘:** 버튼이 아닌 장식 아이콘(사용자 결정 2026-12-04). 입력 칸 빈 곳·아이콘을 눌러도 한 번에 연다. grid로는 Alt+↓로 들어간다(닫힘·열림 모두).
 - 접근성 연결(`aria-expanded` 등)은 React Aria가 주는 것을 확인해 맞춘다.
 - 테스트, docs 스토리 play, MDX 동작 설명, changeset.
 
@@ -48,3 +48,20 @@ Blocked by: 07
 - 기존 테스트는 바뀌지 않았다. 한글 입력기 조합 테스트는 그대로 통과한다. 모바일 실기기는 확인하지 못했다.
 - 2026-12-04 사용자 결정: 치는 중인 칸은 친 숫자 그대로(`2`) 보이고, 칸 입력이 끝나거나 칸을 떠나면 0을 채운다(`02`). `useSegmentEntry`가 치는 중인 숫자를 state로 돌려준다.
   - 월 칸 `2`처럼 더 붙일 수 없는 숫자는 React Aria대로 바로 끝나 다음 칸으로 간다. Backspace로 한 글자씩 지우기, `00`에서 밀어 넣기는 검토했지만 지금 동작을 유지하기로 했다(사용자 결정).
+
+### 2026-12-04 달력 아이콘을 장식으로 (사용자 결정)
+
+- 문제: 포커스가 바깥일 때 입력 칸 빈 곳을 두 번 눌러야 열렸다. react-aria 3.53.1 `useDatePickerGroup`은 group 자체를 누르면 마지막 tabbable로 포커스를 주는데 그것이 달력 버튼이었다. `useOpenOnFocus`는 `data-segment` 포커스만 열어 첫 누름이 무시됐다.
+- 달력 버튼을 없애고 `CalendarIcon`을 장식으로 둔다(`aria-hidden`, `pointer-events: none`, `text-muted`, disabled면 `text-disabled`). 아이콘 자리·크기는 버튼 안 아이콘과 같다(입력 끝에서 9·13·15px, 16·16·20px). 이제 빈 곳·아이콘 누름은 마지막 칸(비었으면 첫 칸, 구분자는 그 앞 칸)으로 가 첫 누름에 열린다. `useOpenOnFocus`의 `openCalendar`와 누름의 `button` 예외는 지웠다.
+- 접근성: WAI-ARIA 1.2에서 `aria-expanded`는 group·spinbutton이 받지 않아 열림 상태를 붙일 곳이 없다. 전역 `aria-controls`만 열린 동안 group에 붙인다. dialog 이름은 사라진 버튼 id 대신 자기 `aria-label`(「달력」)+label로 잇는다(`useDatePicker`의 `dialogProps.aria-labelledby`가 버튼 id를 가리키기 때문). 한계와 Alt+↓ 안내는 MDX·ADR 0045에 적었다.
+- 바뀐 기존 테스트(달력 버튼 전제):
+  - 「달력 버튼으로 열면 …」「Esc로 닫으면 포커스가 달력 버튼으로」: 키보드로 grid에 들어가는 길이 Alt+↓뿐이라 Tab → Alt+↓로 열고, 포커스는 칸(년)으로 돌아오는지 본다. dialog 이름 「달력 생일」을 함께 본다.
+  - 「←→ DOM 순서」: 마지막 칸 다음 →는 버튼이 없어 그 칸에 머문다.
+  - 「칸 포커스로 열기」 `aria-expanded` 검사 → group `aria-controls`가 dialog id를 가리키는지.
+  - 「Tab으로 group을 떠나면 닫힌다. 달력 버튼까지는 열려 있다」 → 마지막 칸 다음 Tab에서 닫힌다.
+  - 「열린 채 달력 버튼을 누르면 grid로」 → 「닫힌 채 Alt+↓로 grid」로 바꿨다(열린 채 Alt+↓는 기존 테스트).
+  - disabled·readOnly의 「달력 버튼이 막힌다」 → 아이콘 색이 칸과 같이 흐림(forced-colors는 svg `color`를 바꾸지 않아 제외), readOnly는 달력이 열리지 않음.
+  - size 테스트: 버튼 위치 → 아이콘 크기·오른쪽 여백·세로 가운데.
+  - 스토리 play: 달력 버튼 대신 첫 칸을 누르고 Alt+↓로 grid에 들어간다(axe 통과).
+- 더한 테스트: 포커스 바깥에서 빈 곳 한 번(값 있음 → 일 칸, 없음 → 년 칸), 구분자(앞 칸), 아이콘, 칸에 포커스가 있고 닫힌 채 빈 곳 한 번, 아이콘이 포커스 대상이 아님.
+- Storybook 기본 스토리 Playwright 확인: blur 뒤 빈 곳·아이콘 한 번 클릭 → 열림, 포커스 「일」 칸. 닫힌 채 Alt+↓ → grid 「4」.

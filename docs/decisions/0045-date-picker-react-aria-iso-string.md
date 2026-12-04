@@ -11,7 +11,7 @@
   - `@internationalized/date`를 catalog(`^3.12.4`)와 components `dependencies`에 더한다. react-aria가 날짜 값(`CalendarDate`, `parseDate`, `GregorianCalendar`)을 다시 내보내지 않아 직접 선언해야 import할 수 있다.
   - 달력 체계는 서기력만 쓴다. `createCalendar` 대신 `() => new GregorianCalendar()`를 넘긴다(전체 달력 import보다 약 4KB 작다).
 - **공개 값 타입:** ISO 날짜 문자열 `"YYYY-MM-DD"`. `value`·`defaultValue`·`onValueChange`·`min`·`max`·폼 제출 값이 모두 이 모양이다. `CalendarDate`는 내부에서만 쓴다. 시각 없는 날짜를 `Date`로 오가면 타임존에 따라 하루가 밀린다(리서치 4.2 실측).
-- **입력 방식:** 세그먼트 입력(연·월·일 칸) + 달력 버튼으로 여는 Popover 달력.
+- **입력 방식:** 세그먼트 입력(연·월·일 칸) + 입력 칸을 누르거나 칸에 포커스하면 여는 Popover 달력. 달력 아이콘은 버튼이 아닌 장식이다(사용자 결정 2026-12-04).
 - **표시 형식 `format`:** 기본값 `"yyyy-MM-dd"`. `"yyyy.MM.dd"`, `"yyyy/MM/dd"`, `"dd.MM.yyyy"`처럼 토큰 `yyyy`·`MM`·`dd`를 하나씩 쓰고 사이 글자는 구분자로 본다.
   - 토큰은 Unicode 날짜 형식 관례를 따라 대소문자를 구분한다(월 `MM`). 나중에 시간이 붙어도 분(`mm`)과 겹치지 않는다(티켓 03).
   - React Aria가 locale로 만든 세그먼트 중 `literal`은 버리고, `year`·`month`·`day` 세그먼트를 `format` 순서로 그린 뒤 구분자를 Tide가 직접 넣는다(react-stately 3.51.0 `DateSegment`의 `type`·`isPlaceholder`).
@@ -26,11 +26,14 @@
 - **입력 칸 포커스로 달력을 연다(사용자 결정 2026-12-04, [티켓 09](../progress/date-picker/issues/09-open-on-focus.md)):** 세그먼트에 포커스가 group·Popover 밖에서 새로 들어오면(누르기·터치·Tab) 달력을 열고 포커스는 칸에 둔다. prop 없이 기본 동작이다.
   - 근거: 마우스·터치 사용자는 칸을 누르는 것만으로 달력을 보고, 키보드 사용자는 포커스를 빼앗기지 않고 바로 친다. 친 값이 완성되면 달력이 그 달로 따라간다.
   - 이 경우 Popover는 non-modal(바깥 inert·스크롤 잠금·포커스 가두기 없음)이고 `useDialog`를 쓰지 않는다(열릴 때 dialog로 포커스를 옮기기 때문). 닫힘은 Esc(포커스는 칸에 남음), group·Popover 밖으로 나가는 포커스, 바깥 클릭.
-  - 달력 버튼과 Alt+↓는 지금처럼 grid로 포커스를 옮기고 모달로 바꾼다. 이미 열려 있으면 닫지 않고 포커스만 옮긴다. react-aria 3.53.1 `buttonProps.onPress`가 토글이 아닌 `setOpen(true)`이고, APG Date Picker Dialog 예제도 버튼이 dialog로 포커스를 옮긴다.
+  - **입력 칸 전체가 여는 영역이고 달력 아이콘은 장식이다(사용자 결정 2026-12-04).** 칸 사이·오른쪽 빈 곳·아이콘 어디를 한 번 눌러도 열리므로 버튼이 따로 할 일이 없다. 아이콘은 `aria-hidden`·`pointer-events: none`이라 Tab 순서에 없고 누름은 group이 받는다.
+    - react-aria 3.53.1 `useDatePickerGroup`은 group을 마우스로 누르면(`onPressStart`) 누른 요소 바로 앞의 tabbable로, group 자체(빈 곳·아이콘)면 마지막 tabbable로 포커스를 옮기고, 그 칸이 자리표시면 자리표시가 아닌 칸까지 앞으로 거슬러 간다. 그래서 값이 있으면 마지막 칸, 비었으면 첫 칸, 구분자를 누르면 그 앞 칸에 간다. 버튼이 있을 때는 마지막 tabbable이 버튼이라 포커스가 버튼으로 가 첫 누름에 열리지 않았다.
+  - Alt+↓(·↑)는 grid로 포커스를 옮기고 모달로 바꾼다. 닫혀 있으면 열고(react-aria 3.53.1 `useDatePickerGroup` 단축키가 `setOpen(true)`), 칸 포커스로 열려 있으면 닫지 않고 포커스만 옮긴다. 키보드 사용자가 grid에 들어가는 길은 이것 하나다.
   - Esc로 닫은 뒤, 고른 뒤 돌아오는 포커스(FocusScope 복원)로는 다시 열지 않는다. 포커스가 칸에 남아 있어도 입력 칸을 다시 누르면 연다(사용자 결정 2026-12-04). `disabled`·`readOnly`면 열지 않는다.
   - 달력은 칸 입력이 끝났을 때만 따라간다(사용자 결정 2026-12-04). 끝남은 react-aria 3.53.1 `useDateSegment`가 다음 칸으로 넘어가는 조건(자릿수가 최댓값 자릿수에 닿거나 숫자를 더 붙이면 최댓값을 넘음)과 칸을 떠날 때다. 치는 중에는 직전 값을 보인다. 칸 값·`onValueChange`는 지금처럼 키마다 바뀐다.
   - 포커스된 칸은 옅은 `bg-primary-subtle` + 기본 글자색이고, 깜빡이는 커서를 값 끝에 직접 그린다(사용자 결정 2026-12-04). React Aria가 선택을 칸 앞에 붙이고(Android 조합 입력 보호) `caret-color: transparent`를 주므로 실제 caret은 쓰지 않는다. 깜빡임은 foundation `animate-caret-blink`다.
-  - 접근성: React Aria는 열림 상태를 달력 버튼(`aria-expanded`·`aria-haspopup="dialog"`)에만 준다. group(ARIA 1.2에서 `aria-expanded` 미지원)과 칸(`spinbutton`)에는 더하지 않는다. 스크린리더 사용자는 칸에서 그대로 치고, 달력은 버튼·Alt+↓로 들어간다.
+  - 접근성: React Aria는 열림 상태를 달력 버튼(`aria-expanded`·`aria-haspopup="dialog"`)에만 준다. 버튼을 없애 이 속성을 붙일 곳이 없다. WAI-ARIA 1.2에서 `aria-expanded`는 group·spinbutton이 받지 않고, `aria-haspopup`은 두 role에서 deprecated다. 전역 속성인 `aria-controls`만 열린 동안 group에 붙여 dialog를 가리킨다.
+    - 한계: 스크린리더는 「펼침/접힘」과 「달력 있음」을 알리지 않는다. 칸에서 그대로 치면 값은 들어가고, 달력은 Alt+↓로 들어간다는 안내를 문서(MDX 접근성 절)에 둔다. dialog 이름은 버튼 대신 자기 `aria-label`(「달력」)과 label로 잇는다(「달력 생일」).
 - **Home/End:** React Aria 기본을 따른다. **그 달의** 첫날·마지막 날이다(react-stately 3.51.0 `focusSectionStart`가 월 단위 보기에서 `startOfMonth`로 간다). APG 예제(그 주)와 다르지만 키 처리를 덮어쓰지 않는다(티켓 03).
 
 ## 기본안 (바꿀 수 있음)
@@ -47,8 +50,8 @@
 | Calendar·DateField 공개    | 둘 다 비공개. 달력은 `DatePicker/components/`에 둔다                                                                                                                                                          | 쓰는 곳이 하나다(구조 규칙 3). 인라인 달력·달력 없는 입력 수요가 생기면 승격한다. 2차에서 범위 달력과 나눠 쓰면 `_internal/`로 올린다                                                                                                                  |
 | 연·월 빠른 이동            | 1차에 넣지 않는다. 이전·다음 달 버튼, PageUp/PageDown(달), Shift+PageUp/PageDown(해)만 둔다                                                                                                                   | 먼 날짜(생년월일)는 세그먼트에 연도를 바로 친다. 월·연 hook(`useCalendarYearPicker` 등)은 export만 확인했다                                                                                                                                            |
 | 지우기 버튼                | 두지 않는다. 세그먼트에서 Backspace로 지우고, 모두 지우면 `onValueChange(null)`                                                                                                                               | Select·Combobox에도 없다. 필요하면 prop으로 더한다                                                                                                                                                                                                     |
-| 고르면 닫기                | 날짜를 고르면 닫고 포커스는 열 때 있던 곳(달력 버튼 또는 칸)으로 돌아온다. prop은 두지 않는다                                                                                                                 | 시간이 없으면 확인 단계가 필요 없다. React Aria 기본(`shouldCloseOnSelect`)과 같다                                                                                                                                                                     |
-| 달력 띄우기                | Popover만. 작은 화면에서 Dialog로 바꾸지 않고, native `<input type="date">`로도 바꾸지 않는다                                                                                                                 | 모양과 값 모델이 둘로 갈린다. Popover는 달력 버튼으로 열면 모달(바깥 inert·스크롤 잠금), 칸 포커스로 열면 non-modal이다(`usePopoverOverlay`)                                                                                                           |
+| 고르면 닫기                | 날짜를 고르면 닫고 포커스는 칸으로 돌아온다. prop은 두지 않는다                                                                                                                                               | 시간이 없으면 확인 단계가 필요 없다. React Aria 기본(`shouldCloseOnSelect`)과 같다                                                                                                                                                                     |
+| 달력 띄우기                | Popover만. 작은 화면에서 Dialog로 바꾸지 않고, native `<input type="date">`로도 바꾸지 않는다                                                                                                                 | 모양과 값 모델이 둘로 갈린다. Popover는 Alt+↓로 들어가면 모달(바깥 inert·스크롤 잠금), 칸 포커스로 열면 non-modal이다(`usePopoverOverlay`)                                                                                                             |
 | 이름 「Picker」            | `DatePicker`로 한다. GLOSSARY의 Select 항목 「Picker 피하기」는 옵션 목록에서 고르는 입력에만 적용하고, 날짜는 예외로 적는다                                                                                  | 날짜 고르기는 업계 공통 이름이 DatePicker다. 옵션 목록과 헷갈릴 일이 없다                                                                                                                                                                              |
 | `firstDayOfWeek`           | 공개하지 않는다. 월요일 시작은 locale 확장(`ko-KR-u-fw-mon`)으로 한다                                                                                                                                         | 같은 일을 하는 길을 둘 두지 않는다(③). 리서치 4.2에서 확장 태그로 월요일 시작을 확인했다                                                                                                                                                               |
 | 번들 안내                  | 문서 MDX에 `@react-aria/optimize-locales-plugin` 안내를 한 단락 넣는다                                                                                                                                        | 번역 사전이 약 43.6KB(gzip) 증가분의 큰 몫이다. 앱이 줄일 수 있는 길만 알린다                                                                                                                                                                          |
@@ -66,7 +69,7 @@
 
 ## 남은 위험
 
-- **세그먼트를 locale과 다른 순서로 그린다.** 티켓 06에서 browser 테스트로 확인했다(2026-12-04). `dd.MM.yyyy` + `en-US`에서도 ←→는 DOM 순서(일→월→년→달력 버튼)로 움직인다. LTR에서 react-aria 3.53.1 `useDatePickerGroup`이 FocusScope의 `focusNext`·`focusPrevious`(DOM 순서)를 쓰기 때문이다. RTL locale은 화면 x좌표로 고르므로 확인하지 않았다. 각 칸의 접근 가능한 이름은 `일, 생일`처럼 locale의 칸 이름 + Field label이다. 서버 렌더와 hydration 첫 화면도 같다. 실제 스크린리더 낭독은 확인하지 않았다.
+- **세그먼트를 locale과 다른 순서로 그린다.** 티켓 06에서 browser 테스트로 확인했다(2026-12-04). `dd.MM.yyyy` + `en-US`에서도 ←→는 DOM 순서(일→월→년)로 움직인다. LTR에서 react-aria 3.53.1 `useDatePickerGroup`이 FocusScope의 `focusNext`·`focusPrevious`(DOM 순서)를 쓰기 때문이다. RTL locale은 화면 x좌표로 고르므로 확인하지 않았다. 각 칸의 접근 가능한 이름은 `일, 생일`처럼 locale의 칸 이름 + Field label이다. 서버 렌더와 hydration 첫 화면도 같다. 실제 스크린리더 낭독은 확인하지 않았다.
 - 한글 IME: CDP 조합 입력(`ㄱ`→`가` 확정)을 칸에 보내도 값이 바뀌지 않았다(티켓 06). 실제 입력기, iOS VoiceOver에서 세그먼트가 `textbox`로 바뀌는 경우, 실제 스크린리더는 확인하지 않았다.
 - `useCalendarYearPicker` 등 3.53.1의 새 hook은 export만 확인했다. 연·월 빠른 이동을 넣을 때 다시 조사한다.
 
