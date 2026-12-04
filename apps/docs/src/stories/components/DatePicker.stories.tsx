@@ -138,6 +138,23 @@ export const Limits: Story = {
   },
 };
 
+/** 연도·월 화면: 달력 제목의 연도를 누르면 10년 묶음, 월을 누르면 12달에서 보이는 달을 바로 옮긴다. */
+export const YearMonthView: Story = {
+  name: "연도·월 화면",
+  args: { defaultValue: "2026-12-04", min: "2024-03-10" },
+  decorators: [
+    inField("w-64", { label: "생일", description: "제목의 연도·월을 눌러 옮겨 봅니다." }),
+  ],
+  play: async ({ canvasElement }) => {
+    const dialog = await openCalendar(canvasElement);
+    await userEvent.click(within(dialog).getByRole("button", { name: "2026년, 연도 고르기" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("grid", { name: "연도, 2020-2029" })).toBeVisible(),
+    );
+    await expect(dialog.ownerDocument.activeElement?.textContent).toBe("2026");
+  },
+};
+
 /** Field와 오류: Field의 설명·오류·필수가 그대로 연결된다. `group`을 주지 않아도 된다. */
 export const InFieldError: Story = {
   name: "Field와 오류",
