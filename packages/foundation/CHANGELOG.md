@@ -1,5 +1,13 @@
 # @tide-tds/foundation
 
+## 0.26.0
+
+### 호환되지 않는 변경 (minor)
+
+- [#130](https://github.com/chane81/tide-design-system/pull/130) [`d36268d`](https://github.com/chane81/tide-design-system/commit/d36268d3e8e6d7e9550b66a6ccf051d2775a8909) [@chane81](https://github.com/chane81) - `animate-caret-blink` utility를 더합니다. 입력 커서를 직접 그리는 곳(DatePicker 칸)이 1초 주기로 깜빡이게 합니다. 대비 쌍에 `text-default`·`text-muted` × `bg-primary-subtle`(4.5:1)을 더했습니다.
+
+- [#130](https://github.com/chane81/tide-design-system/pull/130) [`d5ba385`](https://github.com/chane81/tide-design-system/commit/d5ba385dd5ca6474ca452a125d0ffa9d3c00c64b) [@chane81](https://github.com/chane81) - `focus-field` utility가 `data-invalid` 속성이 붙은 요소도 오류 모양(`border-danger` 테두리, `border-danger-subtle` halo)으로 그립니다. `aria-invalid`를 쓸 수 없는 `group` 역할 입력(세그먼트 날짜 입력 등)을 위한 것입니다. 기존 `aria-invalid="true"` 동작은 그대로입니다.
+
 ## 0.25.0
 
 변경 없음. 다른 Tide 패키지와 같은 버전으로 맞췄다.
