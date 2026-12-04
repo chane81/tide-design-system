@@ -116,6 +116,11 @@ export function DatePickerGroup({
     { ...aria.buttonProps, onPress: openOnFocus.openCalendar },
     buttonRef,
   );
+  // 달력은 칸 입력이 끝난 값만 따라간다. 치는 중(일 칸의 `1`)에는 직전 값을 보인다.
+  const [entering, setEntering] = useState(false);
+  const fieldValue = state.value ? toIso(state.value) : null;
+  const [calendarValue, setCalendarValue] = useState(fieldValue);
+  if (!entering && calendarValue !== fieldValue) setCalendarValue(fieldValue);
   const mergedRef = useMemo(() => mergeRefs(ref, groupRef), [ref, groupRef]);
   const showInvalid = control.invalid || aria.isInvalid;
 
@@ -129,7 +134,12 @@ export function DatePickerGroup({
         data-open={state.isOpen ? "" : undefined}
         className={cn(inputSizeClass[size], inputGroupClass, groupClass, className)}
       >
-        <DateSegments fieldProps={aria.fieldProps} parts={parts} invalid={showInvalid} />
+        <DateSegments
+          fieldProps={aria.fieldProps}
+          parts={parts}
+          invalid={showInvalid}
+          onEntryChange={setEntering}
+        />
         <IconButton
           {...buttonProps}
           ref={buttonRef}
@@ -150,7 +160,7 @@ export function DatePickerGroup({
         fieldMode={openOnFocus.fieldMode}
       >
         <Calendar
-          value={state.value ? toIso(state.value) : null}
+          value={calendarValue}
           onValueChange={(next) => {
             const date = parseIsoDate(next);
             if (date) state.setDateValue(date);

@@ -42,6 +42,9 @@ const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]
 const hiddenInput = (): HTMLInputElement =>
   group().querySelector<HTMLInputElement>("input") as HTMLInputElement;
 const focusedText = (): string => document.activeElement?.textContent ?? "";
+const calendarTitle = (): string | undefined => dialog()?.querySelector("h2")?.textContent;
+const selectedDay = (): string | undefined =>
+  dialog()?.querySelector('[aria-selected="true"]')?.textContent;
 
 async function focusSegment(name: "년" | "월" | "일"): Promise<void> {
   await userEvent.click(segment(name));
@@ -335,6 +338,52 @@ describe("칸 포커스로 열기", () => {
     await expect.poll(() => dialog()?.querySelector("h2")?.textContent).toBe("2027년 3월");
     expect(dialog()?.querySelector('[aria-selected="true"]')?.textContent).toBe("15");
     expect(document.activeElement).toBe(segment("일"));
+  });
+
+  test("열린 채 일 칸에 1을 치면 달력은 그대로고, 2를 더 쳐 칸 입력이 끝나면 12일로 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.keyboard("1");
+    await expect.poll(shown).toBe("2026-12-01");
+    await settle();
+    expect(selectedDay()).toBe("4");
+
+    await userEvent.keyboard("2");
+
+    await expect.poll(shown).toBe("2026-12-12");
+    await expect.poll(selectedDay).toBe("12");
+  });
+
+  test("열린 채 연 칸에 202까지는 달력이 그대로고, 2026에서 그 해로 간다", async () => {
+    await render(<Birthday defaultValue="2025-05-04" />);
+    await focusSegment("년");
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.keyboard("202");
+    await expect.poll(shown).toBe("202-05-04");
+    await settle();
+    expect(calendarTitle()).toBe("2025년 5월");
+
+    await userEvent.keyboard("6");
+
+    await expect.poll(calendarTitle).toBe("2026년 5월");
+    expect(selectedDay()).toBe("4");
+  });
+
+  test("치던 칸을 떠나면 그때 친 값으로 달력이 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+    await userEvent.keyboard("1");
+    await settle();
+    expect(selectedDay()).toBe("4");
+
+    await userEvent.keyboard("{ArrowLeft}");
+
+    await expect.poll(() => document.activeElement).toBe(segment("월"));
+    await expect.poll(selectedDay).toBe("1");
   });
 
   test("Esc로 닫으면 포커스는 칸에 남고 다시 열리지 않는다. 칸을 다시 누르면 열린다", async () => {

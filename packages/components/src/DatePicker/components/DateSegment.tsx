@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, type ReactElement } from "react";
-import { useDateSegment } from "react-aria";
+import { mergeProps, useDateSegment } from "react-aria";
 import type { DateFieldState, DateSegment as DateSegmentValue } from "react-stately";
 
 import { cn } from "../../_internal/libs/cn";
 import { segmentClass, yearSegmentClass } from "../constants/datePickerClass";
+import { useSegmentEntry } from "../hooks/useSegmentEntry";
 
 export interface DateSegmentProps {
   readonly segment: DateSegmentValue;
@@ -14,6 +15,8 @@ export interface DateSegmentProps {
   readonly placeholder: string;
   /** React Aria 검사와 별개로 앱이 정한 오류 */
   readonly invalid: boolean;
+  /** 칸에 숫자를 치기 시작하면 `true`, 칸 입력이 끝나거나 칸을 떠나면 `false`로 부른다. */
+  readonly onEntryChange: (entering: boolean) => void;
 }
 
 /** 연·월·일 중 한 칸(`spinbutton`). 이름은 React Aria가 locale 문구(`년` 등)와 label로 붙인다. */
@@ -22,13 +25,15 @@ export function DateSegment({
   state,
   placeholder,
   invalid,
+  onEntryChange,
 }: DateSegmentProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const { segmentProps } = useDateSegment(segment, state, ref);
+  const entryProps = useSegmentEntry(segment, state, ref, onEntryChange);
 
   return (
     <div
-      {...segmentProps}
+      {...mergeProps(segmentProps, entryProps)}
       // 앱 오류는 React Aria 검증에 넘기지 않는다. 넘기면 native 검증이 폼 제출을 막는다(Combobox와 같다).
       aria-invalid={invalid || segmentProps["aria-invalid"] === "true" ? "true" : undefined}
       ref={ref}

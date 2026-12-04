@@ -16,6 +16,8 @@ export interface DateSegmentsProps {
   readonly parts: readonly DateFormatPart[];
   /** Field·`invalid` 오류. 칸의 `aria-invalid`에 더한다. */
   readonly invalid: boolean;
+  /** 칸에 숫자를 치는 중인지 바뀌면 부른다. */
+  readonly onEntryChange: (entering: boolean) => void;
 }
 
 const createCalendar = (): GregorianCalendar => new GregorianCalendar();
@@ -26,7 +28,12 @@ const placeholders = { year: "yyyy", month: "MM", day: "dd" } as const;
  * 연·월·일 칸과 폼 제출용 숨은 input. locale이 만든 칸 중 literal은 버리고 `format` 순서로 그린다(ADR 0045).
  * 구분자는 스크린리더에서 숨긴다. 칸 이름(`년`·`월`·`일`)이 대신 읽힌다.
  */
-export function DateSegments({ fieldProps, parts, invalid }: DateSegmentsProps): ReactElement {
+export function DateSegments({
+  fieldProps,
+  parts,
+  invalid,
+  onEntryChange,
+}: DateSegmentsProps): ReactElement {
   const { locale } = useLocale();
   const state = useDateFieldState({
     ...fieldProps,
@@ -62,6 +69,7 @@ export function DateSegments({ fieldProps, parts, invalid }: DateSegmentsProps):
             state={state}
             placeholder={placeholders[part.type]}
             invalid={invalid}
+            onEntryChange={onEntryChange}
           />
         );
       })}
