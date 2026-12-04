@@ -76,7 +76,18 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 
 `date`를 `new Date(date)`로 바꾸면 날짜만 있는 ISO 문자열은 UTC 자정으로 읽혀, UTC보다 느린 시간대에서는 하루 앞 요일이 나옵니다. 요일은 `dayOfWeek`·`isWeekend`로 보세요.
 
-칸에 막힌 날이나 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태(빨간 테두리)가 됩니다. 이유를 알리는 문구는 자동으로 붙지 않으므로 Field `error`로 적어 주세요.
+칸에 막힌 날이나 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태(빨간 테두리)가 됩니다. Field 안이면 오류 자리에 기본 문구가 보이고, 값을 고치면 사라집니다.
+
+| 경우              | 기본 문구(`ko-KR`)                 |
+| ----------------- | ---------------------------------- |
+| 막힌 날           | 선택한 날짜를 사용할 수 없습니다.  |
+| `min`보다 앞선 날 | 값은 2026-12-01 이후여야 합니다.   |
+| `max`보다 늦은 날 | 값은 2026-12-24 이전이어야 합니다. |
+
+- 문구 언어는 DatePicker `locale`을 따릅니다. 한국어(`ko`)가 아니면 영어 문구입니다. 경계 날짜는 `format`대로 적습니다.
+- Field `error`를 주면 그 문구가 기본 문구 대신 보입니다. 「주말은 배송하지 않습니다」처럼 이유를 더 알려 주려면 `error`를 씁니다.
+- Field 밖에 둔 DatePicker는 오류 상태만 보이고 문구는 없습니다.
+- `required`인데 비운 채 제출했을 때는 기본 문구가 없습니다. Field `error`로 적어 주세요.
 
 아래 예시는 `min`·`max`로 12월 1일~24일만 열고, `isDateUnavailable="weekend"`로 그 안의 토·일(5·6·12·13·19·20일)을 막습니다.
 
@@ -102,7 +113,7 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 
 ### Field와 오류
 
-`Field` 안에 그냥 넣으면 됩니다. `group`은 필요 없습니다. label이 입력 묶음의 이름이 되고, label을 누르면 첫 칸으로 포커스가 갑니다. 설명·오류·`required`도 연결됩니다.
+`Field` 안에 그냥 넣으면 됩니다. `group`은 필요 없습니다. label이 입력 묶음의 이름이 되고, label을 누르면 첫 칸으로 포커스가 갑니다. 설명·오류·`required`도 연결됩니다. 아래 두 번째 Field처럼 `error`가 없으면 막힌 날을 쳤을 때 기본 오류 문구가 보입니다.
 
 <Canvas of={DatePickerStories.InFieldError} />
 
@@ -179,7 +190,7 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 ### 앱이 할 일
 
 - Field 안에 두거나, Field 없이 쓰면 `aria-label`로 이름을 줍니다.
-- 필수 입력·범위 밖 날짜의 메시지는 Field `error`로 보여 줍니다.
+- 필수 입력 메시지는 Field `error`로 보여 줍니다. 막힌 날·범위 밖 날짜는 Field 안이면 기본 문구가 보이고, 더 구체적인 이유는 `error`로 바꿔 줍니다. Field 밖에 두면 문구가 없으므로 따로 알립니다.
 - 앱이 쓰는 언어가 정해져 있으면 번들을 줄일 수 있습니다. React Aria는 30여 개 언어의 문구를 함께 싣습니다. `@react-aria/optimize-locales-plugin`으로 쓰는 언어만 남깁니다. 설정은 [React Aria 프레임워크 설정 문서](https://react-aria.adobe.com/frameworks)를 봅니다.
 
 ## Props
