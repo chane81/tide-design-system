@@ -20,6 +20,8 @@ export interface FieldOwnProps {
   error?: ReactNode;
   /** 오류 상태. 기본값은 `error`가 있으면 `true`. `false`를 주면 `error`가 있어도 숨긴다. */
   invalid?: boolean;
+  /** 안쪽 입력(DatePicker 등)이 올린 기본 오류 문구를 숨긴다. 입력의 오류 상태는 남는다. 기본값 `false`. */
+  noDefaultError?: boolean;
   /** 필수 입력. 입력창에 네이티브 `required`가 붙고 label 뒤에 `*`가 보인다(스크린리더는 `required`로 읽는다). */
   required?: boolean;
   /** 비활성. 입력창에 네이티브 `disabled`가 붙는다. */
@@ -41,13 +43,14 @@ const hasContent = (node: ReactNode): boolean =>
 /**
  * 입력 Component에 label, 설명, 오류 메시지를 붙이고 `id`·`aria-describedby`·`aria-invalid`·`required`·`disabled`를
  * 자동으로 연결한다. 서버 컴포넌트로 쓸 수 있다.
- * Tide props: `label`, `description`, `error`, `invalid`, `required`, `disabled`, `htmlFor`, `group`, `children` ({@link FieldOwnProps}). 나머지는 `<div>` 속성.
+ * Tide props: `label`, `description`, `error`, `invalid`, `noDefaultError`, `required`, `disabled`, `htmlFor`, `group`, `children` ({@link FieldOwnProps}). 나머지는 `<div>` 속성.
  */
 export function Field({
   label,
   description,
   error,
   invalid,
+  noDefaultError = false,
   required = false,
   disabled = false,
   htmlFor,
@@ -96,6 +99,7 @@ export function Field({
       invalid={isInvalid}
       disabled={disabled}
       showError={showError}
+      noDefaultError={noDefaultError}
       errorId={errorId}
       className={cn("flex flex-col gap-1.5", className)}
     >

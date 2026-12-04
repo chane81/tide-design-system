@@ -11,6 +11,8 @@ export interface FieldRootProps extends ComponentProps<"div"> {
   readonly disabled: boolean;
   /** 앱 `error`가 보이는지. 보이면 기본 문구를 쓰지 않는다. */
   readonly showError: boolean;
+  /** 기본 문구를 보이지 않는다. 오류 상태(`data-invalid`)는 남는다. */
+  readonly noDefaultError: boolean;
   readonly errorId: string;
 }
 
@@ -18,13 +20,14 @@ export function FieldRoot({
   invalid,
   disabled,
   showError,
+  noDefaultError,
   errorId,
   className,
   children,
   ...props
 }: FieldRootProps): ReactElement {
   const [reported, setReported] = useState<string | undefined>(undefined);
-  const defaultError = showError ? undefined : reported || undefined;
+  const defaultError = showError || noDefaultError ? undefined : reported || undefined;
   const contextValue = useMemo(
     () => ({ errorId, defaultError, reportError: setReported }),
     [errorId, defaultError],
@@ -35,7 +38,7 @@ export function FieldRoot({
     <FieldErrorContext value={contextValue}>
       <div
         {...props}
-        data-invalid={invalid || defaultError ? "" : undefined}
+        data-invalid={invalid || reported ? "" : undefined}
         data-disabled={disabled ? "" : undefined}
         className={className}
       >
