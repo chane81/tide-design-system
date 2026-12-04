@@ -7,7 +7,7 @@
 ## 사용자 결정 (2026-12-04)
 
 - **범위:** 1차는 단일 날짜 `DatePicker`(안에 달력 포함). 2차는 `DateRangePicker`로 티켓만 만든다. 시간, 프리셋, 월·연 picker(월·연을 값으로 받는 입력), 공휴일, 음력은 범위 밖이다.
-- **달력 연도·월 화면(사용자 결정 2026-12-04, 티켓 10):** 날짜 화면 제목의 연도·월이 각각 버튼이고, 누르면 연도 화면(10년 묶음 + 앞뒤 해, 3열 4줄)·월 화면(12달, 3열 4줄)으로 바뀐다. 해를 고르면 월 화면, 달을 고르면 그 달의 날짜 화면으로 간다. 이 화면들은 보이는 달만 옮기고 값은 날짜를 고를 때만 바뀐다. 자세한 동작은 아래 「연도·월 화면」.
+- **달력 연도·월 화면(사용자 결정 2026-12-04, 티켓 10):** 날짜 화면 제목의 연도·월이 각각 버튼이고, 누르면 연도 화면(10년 묶음 + 앞뒤 해, 3열 4줄)·월 화면(12달, 3열 4줄)으로 바뀐다. 해를 고르면 월 화면, 달을 고르면 그 달의 날짜 화면으로 간다. 값이 있으면 고른 해·달을 값에 바로 반영한다(사용자 결정 2026-12-04: `2020-03-12`에서 6월 → `2020-06-12`). 값이 없으면 보이는 달만 옮긴다. 자세한 동작은 아래 「연도·월 화면」.
 - **기술 경로:** React Aria hooks(`useDatePicker`·`useDateField`·`useDateSegment`·`useCalendar`·`useCalendarGrid`·`useCalendarCell`과 각 state hook) + Tide 마크업(ADR 0004).
   - `@internationalized/date`를 catalog(`^3.12.4`)와 components `dependencies`에 더한다. react-aria가 날짜 값(`CalendarDate`, `parseDate`, `GregorianCalendar`)을 다시 내보내지 않아 직접 선언해야 import할 수 있다.
   - 달력 체계는 서기력만 쓴다. `createCalendar` 대신 `() => new GregorianCalendar()`를 넘긴다(전체 달력 import보다 약 4KB 작다).
@@ -78,7 +78,9 @@
 ## 연도·월 화면 (티켓 10)
 
 - **전환:** 날짜 화면 제목 연도 → 연도 화면, 월 → 월 화면. 연도 화면에서 해 → 월 화면, 월 화면에서 달 → 그 달의 날짜 화면. 해를 고른 뒤 월 화면으로 가는 것은 사용자가 참고로 준 한 디자인 시스템의 날짜 picker가 연도 → 월 → 날짜 순으로 내려가는 동작을 따랐다. 월 화면 제목(해)은 연도 화면으로 간다. 연도 화면 제목(`2020-2029`)은 누르는 곳이 아니다. 100년 단위 화면은 두지 않는다(«»와 PageUp/PageDown으로 10년씩 옮긴다).
-- **값:** 연도·월 화면은 `CalendarState.setFocusedDate`로 보이는 달만 옮긴다. 고른 해·달 칸은 값의 해·달이다. 포커스 날의 일은 유지하고, 그 달에 없으면 `CalendarDate.set`이 말일로, `min`·`max` 밖이면 `setFocusedDate`가 범위 안으로 맞춘다. 열린 채 칸에 친 값이 바뀌면 날짜 화면으로 돌아간다.
+- **값:** 값이 있으면 해를 고를 때 값의 해만, 달을 고를 때 값의 달만 바꿔 `onValueChange`로 알린다. 일은 유지하되 그 달에 없으면 `CalendarDate.set`이 끝날로 줄인다(@internationalized/date 3.12.4, `2024-01-31` → 2월 → `2024-02-29`). 바뀐 날이 `min`·`max` 밖이면 그 경계 날로 맞추고, `isDateUnavailable`로 막힌 날이면 값은 그대로 두고 화면만 옮긴다(앞 날로 찾아 내려가는 React Aria `setValue` 규칙은 쓰지 않는다). readOnly·disabled면 바꾸지 않는다. 포커스 날도 새 값으로 옮긴다. 화면 흐름(해 → 월 화면, 달 → 날짜 화면)과 달력이 열려 있는 것은 같다.
+- **값 경로:** DatePicker에서 날짜 고르기는 `DatePickerState.setDateValue`(값을 넣고 달력을 닫는다)를 쓰지만, 연도·월 화면은 달력을 닫지 않아야 해 `setValue` + `commitValidation`을 쓴다(`setDateValue`에서 닫기만 뺀 것과 같다). Calendar는 이 경로를 `onPickerValueChange`로 따로 받는다. 상태를 거치므로 입력 칸 세그먼트가 바로 바뀌고, 제어 모드는 `onValueChange`를 받은 부모가 `value`를 바꿔야 반영된다. 연도·월 화면이 바꾼 값은 「열린 채 값이 바뀌면 날짜 화면으로 돌아간다」 규칙에서 뺀다.
+- **값이 없을 때:** `CalendarState.setFocusedDate`로 보이는 달만 옮기고 값은 만들지 않는다. 포커스 날의 일은 유지하고, 그 달에 없으면 말일로, `min`·`max` 밖이면 `setFocusedDate`가 범위 안으로 맞춘다. 고른 해·달 칸은 값의 해·달이다. 열린 채 칸에 친 값이 바뀌면 날짜 화면으로 돌아간다.
 - **막힘:** `min`·`max` 밖 해·달은 `aria-disabled`, 취소선. 묶음 밖 앞뒤 해는 흐린 글자지만 고를 수 있다. 화살표는 범위 밖으로 가지 않는다. 이전·다음 묶음이 모두 범위 밖이면 «»가 막힌다.
 - **키보드·포커스:** APG grid 패턴을 직접 따른다(`table role="grid"` > `td role="gridcell"`(`aria-selected`·`aria-disabled`) > `role="button"` 칸, roving tabindex). ←→ 한 칸(RTL이면 반대), ↑↓ 세 칸, PageUp/PageDown 묶음(10년·한 해), Home/End 묶음 처음·끝, Enter·Space 고르기. 화면이 바뀌면 포커스를 보이던 해·달 칸(값이 아닌 포커스 날 기준)으로 옮긴다. Esc는 날짜 화면으로 돌아가고(포커스는 포커스 날 칸) 이벤트를 막아 Popover가 닫히지 않는다.
 - **알림:** 화면이 바뀌면 포커스가 grid 칸으로 들어가 grid 이름(「연도, 2020-2029」)과 칸을 읽는다. 포커스가 «» 버튼에 남는 묶음 이동은 제목의 `aria-live="polite"`가 알린다. React Aria `announce`는 공개 export가 아니어서 쓰지 않았다. 달을 골라 날짜 화면으로 돌아가면 포커스가 날짜 칸으로 가 그 날짜 이름을 읽는다.
