@@ -1,0 +1,124 @@
+import { ArgTypes, Canvas, Meta } from "@storybook/addon-docs/blocks";
+
+import * as DatePickerStories from "./DatePicker.stories";
+
+<Meta of={DatePickerStories} />
+
+# DatePicker
+
+날짜 하나를 받는 입력입니다. 연·월·일 칸에 숫자를 치거나 달력 버튼으로 연 달력에서 고릅니다.
+
+<Canvas of={DatePickerStories.Basic} />
+
+## 사용 시점
+
+- 출발일·마감일·생년월일처럼 시각 없는 날짜 하나를 받을 때
+- 고를 수 있는 날을 범위(`min`·`max`)나 규칙(`isDateUnavailable`)으로 막아야 할 때
+
+## 쓰지 않을 때
+
+- 기간(시작~끝)은 아직 지원하지 않습니다. DatePicker 두 개를 씁니다.
+- 시각까지 받거나 연·월만 받을 때는 쓰지 않습니다.
+- 정해진 날짜 몇 개 중 고르면 Select나 RadioGroup을 씁니다.
+
+## 값
+
+값은 늘 ISO 문자열 `"YYYY-MM-DD"`입니다. `value`·`defaultValue`·`onValueChange`·`min`·`max`와 폼 제출 값이 모두 같은 모양입니다. `Date`를 쓰지 않으므로 타임존 때문에 하루가 밀리지 않습니다.
+
+`onValueChange`는 세 칸이 모두 차거나 달력에서 고를 때 불리고, 칸을 모두 지우면 `null`로 불립니다. 형식이 틀린 문자열(`"2026-12-4"`)은 빈 값으로 보고 개발 모드에서 경고합니다.
+
+## 예시
+
+### 표시 형식 바꾸기
+
+`format`은 칸 순서와 구분자만 바꿉니다. 값과 제출 형식은 그대로 `YYYY-MM-DD`입니다. 토큰은 `yyyy`·`MM`·`dd`이고 대소문자를 구분합니다(월은 `MM`, `mm`은 받지 않음). 빈 칸에는 토큰이 자리표시로 보입니다. 읽을 수 없는 형식이면 개발 모드에서 경고하고 `"yyyy-MM-dd"`를 씁니다.
+
+<Canvas of={DatePickerStories.Formats} />
+
+### 언어 바꾸기
+
+`locale`(기본 `"ko-KR"`)은 달력 제목·요일·주 시작과 스크린리더 문구만 바꿉니다. 칸 순서는 `format`이 정합니다. 월요일 시작은 locale 확장 태그 `-u-fw-mon`으로 합니다(`"ko-KR-u-fw-mon"`).
+
+DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 React Aria `I18nProvider`는 닿지 않습니다. 언어를 바꾸려면 `locale` prop을 줍니다.
+
+<Canvas of={DatePickerStories.Locales} />
+
+### 고를 수 있는 날 막기
+
+`min`·`max` 밖의 날은 달력에서 막히고 포커스도 가지 않습니다. `isDateUnavailable(date)`가 `true`를 돌려준 날은 포커스는 가지만 고를 수 없습니다. 막힌 날은 취소선으로 보입니다. 칸에 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태가 됩니다.
+
+<Canvas of={DatePickerStories.Limits} />
+
+### Field와 오류
+
+`Field` 안에 그냥 넣으면 됩니다. `group`은 필요 없습니다. label이 입력 묶음의 이름이 되고, label을 누르면 첫 칸으로 포커스가 갑니다. 설명·오류·`required`도 연결됩니다.
+
+<Canvas of={DatePickerStories.InFieldError} />
+
+### 비활성·읽기 전용
+
+`disabled`는 칸과 달력 버튼을 막고 값을 제출하지 않습니다. `readOnly`는 칸에 포커스만 가고 값을 바꿀 수 없으며 값은 제출합니다.
+
+<Canvas of={DatePickerStories.States} />
+
+### 크기 바꾸기
+
+`size`는 `sm`(32px)·`md`(40px, 기본값)·`lg`(48px)이고 같은 size의 Input·Select·Button과 높이가 같습니다. 달력 글자 크기는 `size`와 상관없이 같습니다.
+
+<Canvas of={DatePickerStories.Sizes} />
+
+### 제어
+
+`value`와 `onValueChange(value)`로 값을 앱 상태에 둡니다. 비제어로 쓰려면 `defaultValue`를 줍니다.
+
+<Canvas of={DatePickerStories.Controlled} />
+
+### 폼 제출
+
+`name`을 주면 숨은 input에 ISO 값이 담겨 제출됩니다. 폼을 reset하면 `defaultValue`로 돌아갑니다. `required`면 비었을 때 제출을 막고 첫 칸으로 포커스를 옮깁니다(메시지는 Field `error`로 보여 줍니다).
+
+<Canvas of={DatePickerStories.InForm} />
+
+## 접근성
+
+### 기본 제공
+
+- 역할: 입력 묶음은 `group`이고 각 칸은 `spinbutton`, 달력은 `dialog` 안의 `grid`입니다(React Aria `useDatePicker`·`useDateField`·`useCalendar`).
+- 이름: 각 칸은 「년, 출발일」처럼 칸 이름과 label로 읽힙니다. 구분자는 스크린리더에서 숨깁니다. 달력 버튼 이름은 「달력」과 label입니다.
+- 포커스: 달력을 열면 고른 날(없으면 오늘)에 포커스가 갑니다. 고르거나 닫으면 달력 버튼으로 돌아옵니다. 달력이 열린 동안 바깥은 막힙니다.
+- 상태 표시: 오늘은 굵은 글자와 점, 고른 날은 채움, 막힌 날은 취소선으로 색 없이도 구분됩니다.
+
+키보드(칸):
+
+| 키        | 동작                                         |
+| --------- | -------------------------------------------- |
+| 숫자      | 칸에 값을 넣고, 칸이 차면 다음 칸으로 갑니다 |
+| ↑ / ↓     | 칸 값을 하나 올리거나 내립니다               |
+| ← / →     | 앞·뒤 칸으로 갑니다(화면 순서대로)           |
+| Backspace | 칸을 지웁니다. 빈 칸이면 앞 칸으로 갑니다    |
+| Alt + ↓   | 달력을 엽니다                                |
+| Tab       | 다음 칸, 마지막 칸 다음은 달력 버튼입니다    |
+
+키보드(달력):
+
+| 키                        | 동작                   |
+| ------------------------- | ---------------------- |
+| ← / →                     | 하루 앞·뒤             |
+| ↑ / ↓                     | 한 주 앞·뒤            |
+| PageUp / PageDown         | 한 달 앞·뒤            |
+| Shift + PageUp / PageDown | 한 해 앞·뒤            |
+| Home / End                | 그 달의 첫날·마지막 날 |
+| Enter / Space             | 고르고 닫습니다        |
+| Esc                       | 고르지 않고 닫습니다   |
+
+### 앱이 할 일
+
+- Field 안에 두거나, Field 없이 쓰면 `aria-label`로 이름을 줍니다.
+- 필수 입력·범위 밖 날짜의 메시지는 Field `error`로 보여 줍니다.
+- 앱이 쓰는 언어가 정해져 있으면 번들을 줄일 수 있습니다. React Aria는 30여 개 언어의 문구를 함께 싣습니다. `@react-aria/optimize-locales-plugin`으로 쓰는 언어만 남깁니다. 설정은 [React Aria 프레임워크 설정 문서](https://react-aria.adobe.com/frameworks)를 봅니다.
+
+## Props
+
+client Component입니다. 나머지 props와 `ref`는 루트 `group` `<div>`에 갑니다. `className`은 기본 class 뒤에 붙어 충돌하면 이깁니다. 상태는 `data-invalid`·`data-disabled`·`data-open`(루트), `data-placeholder`(빈 칸)로 노출합니다.
+
+<ArgTypes of={DatePickerStories} />
