@@ -499,7 +499,17 @@ describe("tailwind.css motion·쌓임 단계", () => {
       "z-0",
       "z-10",
       "motion-safe:duration-normal",
+      "animate-caret-blink",
+      "animate-pulse",
     ]);
+  });
+
+  it("animate-caret-blink이 caret-blink keyframes와 함께 나오고 Tailwind 기본 animate-pulse도 남는다", () => {
+    expect(ruleBody(css, "animate-caret-blink")).toContain(
+      "animation: caret-blink 1s step-end infinite",
+    );
+    expect(css).toMatch(/@keyframes caret-blink\s*\{\s*50%\s*\{\s*opacity: 0;?\s*\}/);
+    expect(ruleBody(css, "animate-pulse")).toContain("animation: var(--animate-pulse)");
   });
 
   it.each(durations)("duration-%s가 --tide-* 공개 계약을 가리킨다", (name) => {

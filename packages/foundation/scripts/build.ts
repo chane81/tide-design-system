@@ -222,6 +222,13 @@ const tailwindCss = [
   `  --default-transition-duration: var(${tideDurationVar("fast")});`,
   `  --default-transition-timing-function: var(${tideEaseVar("out")});`,
   ...zIndexNames.map((name) => `  --z-index-${name}: var(${tideZVar(name)});`),
+  // 입력 커서를 직접 그리는 곳(DatePicker 칸)의 깜빡임
+  "  --animate-caret-blink: caret-blink 1s step-end infinite;",
+  "  @keyframes caret-blink {",
+  "    50% {",
+  "      opacity: 0;",
+  "    }",
+  "  }",
   "}",
   "",
   "@utility focus-ring {",

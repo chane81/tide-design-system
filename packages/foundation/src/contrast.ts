@@ -55,6 +55,8 @@ export const contrastPairs: readonly ContrastPair[] = [
   ...pairs(["text-default", "text-muted", "text-primary"], ["bg-inset"], 4.5),
   // text × subtle은 Progress 막대, 목록 highlight, Switch 꺼짐 hover thumb이 쓴다(보통 subtle 위는 on-subtle).
   ...roles.flatMap((role) => pairs([`text-${role}`], [...surfaces, `bg-${role}-subtle`], 4.5)),
+  // 포커스된 DatePicker 칸의 값·자리표시 글자
+  ...pairs(["text-default", "text-muted"], ["bg-primary-subtle"], 4.5),
   ...roles.flatMap((role) =>
     pairs(
       [`text-${role}-on-subtle`],
