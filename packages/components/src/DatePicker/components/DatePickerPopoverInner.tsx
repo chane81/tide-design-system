@@ -29,7 +29,7 @@ export function DatePickerPopoverInner({
     },
     state,
   );
-  // non-modal이면 React Aria가 바깥 클릭으로 닫지 않는다. 칸·버튼이 있는 group은 바깥으로 보지 않는다.
+  // non-modal이면 React Aria가 바깥 클릭으로 닫지 않는다. 칸이 있는 group은 바깥으로 보지 않는다.
   useInteractOutside({
     ref: popoverRef,
     isDisabled: !fieldMode || !state.isOpen,
@@ -38,7 +38,7 @@ export function DatePickerPopoverInner({
     },
   });
 
-  // useDialog는 열릴 때 dialog로 포커스를 옮기므로 쓰지 않고, 달력 버튼으로 열 때만 grid로 옮긴다.
+  // useDialog는 열릴 때 dialog로 포커스를 옮기므로 쓰지 않고, Alt+↓로 열 때만 grid로 옮긴다.
   useEffect(() => {
     const popover = popoverRef.current;
     if (fieldMode || !state.isOpen || !popover || popover.contains(document.activeElement)) return;
@@ -51,6 +51,7 @@ export function DatePickerPopoverInner({
       id={dialogProps.id}
       role="dialog"
       tabIndex={-1}
+      aria-label={dialogProps["aria-label"]}
       aria-labelledby={dialogProps["aria-labelledby"]}
       ref={popoverRef}
       data-open={state.isOpen ? "" : undefined}

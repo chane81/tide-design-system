@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, DatePicker, Field, Input, Select, SelectItem } from "@tide-design/components";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { inField } from "../../libs/inField";
 
-// 열린 달력의 a11y를 보려고 몇몇 story는 play에서 달력 버튼을 누른다. play는 Docs 페이지에서 돌지 않으므로 문서에서는 닫혀 있다.
+// 열린 달력의 a11y를 보려고 몇몇 story는 play에서 칸을 누르고 Alt+↓로 달력에 들어간다. play는 Docs 페이지에서 돌지 않으므로 문서에서는 닫혀 있다.
 // 오늘 날짜에 따라 화면이 바뀌지 않게 달력을 여는 story는 값을 준다.
 
 const sizes = ["sm", "md", "lg"] as const;
@@ -42,13 +42,15 @@ type Story = StoryObj<typeof meta>;
 
 // 감싸는 요소는 예시 코드에 나오지 않게 decorator에 둔다. 상태가 없는 비교 예시는 렌더된 JSX를 보인다(source.type "dynamic").
 
-/** `index`번째 DatePicker의 달력 버튼을 눌러 달력을 연다. 등장 전환이 끝난 뒤 보이는지 본다. */
+/** `index`번째 DatePicker의 첫 칸을 눌러 열고 Alt+↓로 grid에 들어간다. 등장 전환이 끝난 뒤 보이는지 본다. */
 async function openCalendar(canvasElement: HTMLElement, index = 0): Promise<HTMLElement> {
-  const buttons = canvasElement.querySelectorAll<HTMLButtonElement>('[aria-haspopup="dialog"]');
-  const button = buttons[index];
-  if (!button) throw new Error(`${index}번째 달력 버튼이 없다`);
-  await userEvent.click(button);
+  const groups = canvasElement.querySelectorAll('[role="group"]:has([role="spinbutton"])');
+  const segment = groups[index]?.querySelector<HTMLElement>('[role="spinbutton"]');
+  if (!segment) throw new Error(`${index}번째 DatePicker가 없다`);
+  await userEvent.click(segment);
   const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+  await waitFor(() => expect(dialog.contains(dialog.ownerDocument.activeElement)).toBe(true));
   // 등장 전환(opacity 0에서 시작)이 끝난 뒤 본다.
   await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
   await expect(dialog).toBeVisible();
@@ -56,7 +58,7 @@ async function openCalendar(canvasElement: HTMLElement, index = 0): Promise<HTML
   return dialog;
 }
 
-/** 기본: Field 안의 DatePicker. 칸에 치거나 달력 버튼으로 연 달력에서 고른다. */
+/** 기본: Field 안의 DatePicker. 칸에 치거나, 입력 칸을 누르면 함께 열리는 달력에서 고른다. */
 export const Basic: Story = {
   name: "기본",
   args: { name: "departure", defaultValue: "2026-12-04" },
@@ -154,7 +156,7 @@ export const InFieldError: Story = {
   ),
 };
 
-/** disabled·readOnly: disabled는 칸과 달력 버튼을 막고 제출하지 않는다. readOnly는 읽고 제출만 한다. */
+/** disabled·readOnly: disabled는 칸을 막고 달력을 열지 않으며 제출하지 않는다. readOnly는 읽고 제출만 한다. */
 export const States: Story = {
   name: "disabled·readOnly",
   parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },

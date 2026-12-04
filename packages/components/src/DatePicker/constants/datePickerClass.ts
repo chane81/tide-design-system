@@ -3,7 +3,7 @@ import { overlaySurfaceClass, popoverMotionClass } from "../../_internal/constan
 
 // class는 문자열 그대로 적는다. Tailwind가 빌드 결과를 스캔한다.
 
-/** 칸을 누르지 않고 group 빈 곳을 눌러도 React Aria가 가까운 칸으로 포커스를 옮긴다. */
+/** 칸을 누르지 않고 group 빈 곳·아이콘을 눌러도 React Aria가 칸으로 포커스를 옮긴다. */
 export const groupClass = "cursor-text tabular-nums";
 
 /**
@@ -25,18 +25,11 @@ export const yearSegmentClass = "min-w-[calc(var(--spacing)*6+2ch)] data-placeho
 
 export const separatorClass = "px-px text-muted in-data-disabled:text-disabled";
 
-/** 달력 버튼은 입력 끝에서 4px 안쪽에 붙는다. 음수 margin이 size별 padding을 상쇄한다. */
-export const calendarButtonClass: Record<InputSize, string> = {
-  sm: "ms-auto -me-1.5",
-  md: "ms-auto -me-2",
-  lg: "ms-auto -me-3",
-};
-
-/** 입력 size보다 한 단계 작은 IconButton. */
-export const calendarButtonSize: Record<InputSize, "xs" | "sm" | "md"> = {
-  sm: "xs",
-  md: "sm",
-  lg: "md",
+/** 장식 달력 아이콘. 누름이 group에 닿아야 React Aria가 칸에 포커스를 준다. */
+export const calendarIconClass: Record<InputSize, string> = {
+  sm: "pointer-events-none ms-auto -me-0.5 size-4 shrink-0 text-muted in-data-disabled:text-disabled",
+  md: "pointer-events-none ms-auto size-4 shrink-0 text-muted in-data-disabled:text-disabled",
+  lg: "pointer-events-none ms-auto -me-0.5 size-5 shrink-0 text-muted in-data-disabled:text-disabled",
 };
 
 export const popoverClass: string = `isolate z-popover p-3 outline-none ${overlaySurfaceClass} ${popoverMotionClass}`;

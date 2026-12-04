@@ -3,22 +3,15 @@
 import { toCalendarDate, type CalendarDate } from "@internationalized/date";
 import { CalendarIcon } from "@tide-design/icons";
 import { useMemo, useRef, useState, type ReactElement } from "react";
-import {
-  mergeProps,
-  mergeRefs,
-  useButton,
-  useDatePicker,
-  type AriaDatePickerProps,
-} from "react-aria";
+import { mergeProps, mergeRefs, useDatePicker, type AriaDatePickerProps } from "react-aria";
 import { useDatePickerState, type DateValue } from "react-stately";
 
 import { inputGroupClass, inputSizeClass } from "../../_internal/constants/inputClass";
 import { useFieldGroupControl } from "../../_internal/hooks/useFieldGroupControl";
 import { cn } from "../../_internal/libs/cn";
-import { IconButton } from "../../IconButton/IconButton";
 import type { DatePickerProps } from "../DatePicker";
 import { defaultDateFormat } from "../constants/dateFormat";
-import { calendarButtonClass, calendarButtonSize, groupClass } from "../constants/datePickerClass";
+import { calendarIconClass, groupClass } from "../constants/datePickerClass";
 import { resolveDateFormat } from "../libs/dateFormat";
 import { useOpenOnFocus } from "../hooks/useOpenOnFocus";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
@@ -30,7 +23,7 @@ export type DatePickerGroupProps = Omit<DatePickerProps, "locale">;
 
 const toIso = (date: DateValue): string => toIsoDate(toCalendarDate(date));
 
-/** `I18nProvider` 안에서 그리는 DatePicker 본체. group(칸 + 달력 버튼)과 Popover 달력을 조립한다. */
+/** `I18nProvider` 안에서 그리는 DatePicker 본체. group(칸 + 장식 달력 아이콘)과 Popover 달력을 조립한다. */
 export function DatePickerGroup({
   value,
   defaultValue,
@@ -57,7 +50,6 @@ export function DatePickerGroup({
 }: DatePickerGroupProps): ReactElement {
   const groupRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const control = useFieldGroupControl(
     {
       id,
@@ -112,10 +104,12 @@ export function DatePickerGroup({
     popoverRef,
     enabled: !control.disabled && !readOnly,
   });
-  const { buttonProps } = useButton(
-    { ...aria.buttonProps, onPress: openOnFocus.openCalendar },
-    buttonRef,
-  );
+  // 버튼을 그리지 않아 dialog 이름을 buttonId 대신 자기 aria-label(「달력」)과 label로 잇는다.
+  const dialogProps = {
+    id: aria.dialogProps.id,
+    "aria-label": aria.buttonProps["aria-label"],
+    "aria-labelledby": `${aria.dialogProps.id} ${aria.groupProps["aria-labelledby"] ?? ""}`.trim(),
+  };
   // 달력은 칸 입력이 끝난 값만 따라간다. 치는 중(일 칸의 `1`)에는 직전 값을 보인다.
   const [entering, setEntering] = useState(false);
   const fieldValue = state.value ? toIso(state.value) : null;
@@ -132,6 +126,7 @@ export function DatePickerGroup({
         data-invalid={showInvalid ? "" : undefined}
         data-disabled={control.disabled ? "" : undefined}
         data-open={state.isOpen ? "" : undefined}
+        aria-controls={state.isOpen ? dialogProps.id : undefined}
         className={cn(inputSizeClass[size], inputGroupClass, groupClass, className)}
       >
         <DateSegments
@@ -140,23 +135,13 @@ export function DatePickerGroup({
           invalid={showInvalid}
           onEntryChange={setEntering}
         />
-        <IconButton
-          {...buttonProps}
-          ref={buttonRef}
-          aria-label={aria.buttonProps["aria-label"] ?? ""}
-          variant="ghost"
-          color="neutral"
-          size={calendarButtonSize[size]}
-          className={calendarButtonClass[size]}
-        >
-          <CalendarIcon />
-        </IconButton>
+        <CalendarIcon className={calendarIconClass[size]} />
       </div>
       <DatePickerPopover
         state={state}
         groupRef={groupRef}
         popoverRef={popoverRef}
-        dialogProps={aria.dialogProps}
+        dialogProps={dialogProps}
         fieldMode={openOnFocus.fieldMode}
       >
         <Calendar

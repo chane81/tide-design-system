@@ -22,8 +22,6 @@ export interface OpenOnFocusOptions {
 export interface OpenOnFocus {
   /** 칸 포커스로 열려 포커스가 칸에 있는 동안 `true`. Popover를 non-modal로 둔다. */
   readonly fieldMode: boolean;
-  /** 달력 버튼 동작. 열고(이미 열렸으면 그대로) 달력 grid로 포커스를 옮기게 한다. */
-  readonly openCalendar: () => void;
   /** group 요소에 펼친다. */
   readonly groupProps: {
     readonly onFocus: (event: FocusEvent<HTMLElement>) => void;
@@ -36,7 +34,7 @@ export interface OpenOnFocus {
 const isInside = (ref: RefObject<HTMLElement | null>, target: EventTarget | null): boolean =>
   target instanceof Node && ref.current?.contains(target) === true;
 
-/** 세그먼트에 포커스가 새로 들어오거나 닫힌 입력 칸을 누르면 달력을 연다. 포커스는 칸에 그대로 둔다(ADR 0045). */
+/** 세그먼트에 포커스가 새로 들어오거나 닫힌 입력 칸(빈 곳·아이콘 포함)을 누르면 달력을 연다. 포커스는 칸에 그대로 둔다(ADR 0045). */
 export function useOpenOnFocus({
   state,
   groupRef,
@@ -67,10 +65,6 @@ export function useOpenOnFocus({
 
   return {
     fieldMode,
-    openCalendar: () => {
-      setFieldMode(false);
-      state.setOpen(true);
-    },
     groupProps: {
       onFocus: (event) => {
         if (restoringRef.current) {
@@ -91,7 +85,6 @@ export function useOpenOnFocus({
       onPointerDownCapture: (event) => {
         if (!enabled || state.isOpen || event.button !== 0) return;
         if (!isInside(groupRef, document.activeElement)) return;
-        if ((event.target as Element).closest("button")) return;
         openInField();
       },
       onBlur: (event) => {

@@ -23,9 +23,9 @@ export interface DatePickerOwnProps {
   size?: InputSize;
   /** 오류 상태. 입력 칸에 `data-invalid`, 각 칸에 `aria-invalid`가 붙는다. Field 값보다 여기 준 값이 이긴다. */
   invalid?: boolean;
-  /** 입력·달력 버튼을 모두 막는다. 폼에 제출되지 않는다. Field 값보다 여기 준 값이 이긴다. */
+  /** 입력을 막고 달력을 열지 않는다. 폼에 제출되지 않는다. Field 값보다 여기 준 값이 이긴다. */
   disabled?: boolean;
-  /** 값을 바꿀 수 없다. 칸에 포커스는 가고 폼에 제출된다. 달력 버튼은 막힌다. */
+  /** 값을 바꿀 수 없다. 칸에 포커스는 가고 폼에 제출된다. 달력은 열지 않는다. */
   readOnly?: boolean;
   /** 필수. 비운 채 제출하면 막고 첫 칸으로 포커스를 옮긴다(브라우저 말풍선 없음, 메시지는 Field `error`). */
   required?: boolean;

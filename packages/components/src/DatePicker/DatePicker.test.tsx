@@ -36,8 +36,7 @@ const segment = (name: "년" | "월" | "일"): HTMLElement => {
 
   return found;
 };
-const calendarButton = (): HTMLButtonElement =>
-  group().querySelector<HTMLButtonElement>("button") as HTMLButtonElement;
+const calendarIcon = (): SVGElement => group().querySelector("svg") as SVGElement;
 const dialog = (): HTMLElement | null => document.querySelector('[role="dialog"]');
 const hiddenInput = (): HTMLInputElement =>
   group().querySelector<HTMLInputElement>("input") as HTMLInputElement;
@@ -51,11 +50,28 @@ async function focusSegment(name: "년" | "월" | "일"): Promise<void> {
   await expect.poll(() => document.activeElement).toBe(segment(name));
 }
 
+/** Tab으로 첫 칸에 들어가 열린 달력에 Alt+↓로 들어간다. */
 async function openCalendar(): Promise<void> {
-  await userEvent.click(calendarButton());
+  await userEvent.tab();
   await expect.poll(dialog).not.toBeNull();
+  await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
   await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
 }
+
+/** group 안 `x`(group 왼쪽 기준) 지점을 누른다. 아이콘은 pointer-events가 없어 group이 누름을 받는다. */
+async function clickGroupAt(x: number): Promise<void> {
+  await userEvent.click(group(), {
+    position: { x, y: group().getBoundingClientRect().height / 2 },
+  });
+}
+
+/** 마지막 칸과 아이콘 사이 빈 곳의 x(group 왼쪽 기준) */
+const emptyAreaX = (): number => {
+  const left = group().getBoundingClientRect().left;
+  const last = segments().at(-1)?.getBoundingClientRect().right ?? left;
+
+  return (last + calendarIcon().getBoundingClientRect().left) / 2 - left;
+};
 
 async function expectClosed(): Promise<void> {
   await expect.poll(dialog).toBeNull();
@@ -186,10 +202,9 @@ describe("칸 순서와 이름(스크린리더)", () => {
     await userEvent.keyboard("{ArrowRight}");
     expect(focusedText()).toBe("2026");
     await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement).toBe(calendarButton());
-    await userEvent.keyboard("{ArrowLeft}");
     expect(focusedText()).toBe("2026");
     await userEvent.keyboard("{ArrowLeft}");
+    expect(focusedText()).toBe("12");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focusedText()).toBe("04");
   });
@@ -210,7 +225,7 @@ describe("달력", () => {
     vi.useRealTimers();
   });
 
-  test("달력 버튼으로 열면 고른 날에 포커스가 가고, Enter로 고르면 닫히며 값과 포커스가 돌아온다", async () => {
+  test("Alt+↓로 들어가면 고른 날에 포커스가 가고, Enter로 고르면 닫히며 값과 포커스가 칸으로 돌아온다", async () => {
     const onValueChange = vi.fn();
     const onOpenChange = vi.fn();
     await render(
@@ -220,8 +235,8 @@ describe("달력", () => {
         onOpenChange={onOpenChange}
       />,
     );
-    await expect.element(page.getByRole("button", { name: "달력 생일" })).toBeInTheDocument();
     await openCalendar();
+    await expect.element(page.getByRole("dialog", { name: "달력 생일" })).toBeInTheDocument();
     expect(focusedText()).toBe("4");
     expect(onOpenChange.mock.calls).toEqual([[true]]);
 
@@ -233,7 +248,9 @@ describe("달력", () => {
     await expect.poll(shown).toBe("2026-12-05");
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-12-05");
     expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
-    await expect.poll(() => document.activeElement).toBe(calendarButton());
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
+    await settle();
+    expect(dialog()).toBeNull();
   });
 
   test("값이 없으면 오늘에 포커스한다", async () => {
@@ -245,7 +262,7 @@ describe("달력", () => {
     expect(dialog()?.querySelector("h2")?.textContent).toBe("2026년 12월");
   });
 
-  test("Esc로 닫으면 값은 그대로이고 포커스가 달력 버튼으로 돌아온다", async () => {
+  test("grid에서 Esc로 닫으면 값은 그대로이고 포커스가 칸으로 돌아온다", async () => {
     const onValueChange = vi.fn();
     await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
     await openCalendar();
@@ -258,7 +275,7 @@ describe("달력", () => {
     await expectClosed();
     expect(onValueChange).not.toHaveBeenCalled();
     await expect.poll(shown).toBe("2026-12-04");
-    await expect.poll(() => document.activeElement).toBe(calendarButton());
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
   });
 
   test("min·max 밖과 isDateUnavailable 날은 고를 수 없다", async () => {
@@ -310,7 +327,7 @@ describe("칸 포커스로 열기", () => {
     expect(onOpenChange.mock.calls).toEqual([[true]]);
     expect(document.activeElement).toBe(segment("월"));
     expect(dialog()?.querySelector("h2")?.textContent).toBe("2026년 12월");
-    expect(calendarButton()).toHaveAttribute("aria-expanded", "true");
+    expect(group()).toHaveAttribute("aria-controls", dialog()?.id);
   });
 
   test("Tab으로 들어와도 열린다", async () => {
@@ -319,6 +336,68 @@ describe("칸 포커스로 열기", () => {
 
     await expect.poll(dialog).not.toBeNull();
     expect(document.activeElement).toBe(segment("년"));
+  });
+
+  test("포커스가 바깥일 때 빈 곳을 한 번 누르면 열리고 포커스는 마지막 칸에 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    await clickGroupAt(emptyAreaX());
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("일"));
+  });
+
+  test("값이 없으면 빈 곳을 누를 때 포커스는 첫 칸에 간다", async () => {
+    await render(<Birthday />);
+
+    await clickGroupAt(emptyAreaX());
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("년"));
+  });
+
+  test("칸 사이 구분자를 누르면 열리고 포커스는 그 앞 칸에 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    const separator = group().querySelectorAll<HTMLElement>('[aria-hidden="true"]')[0];
+    const left = group().getBoundingClientRect().left;
+    const rect = (separator as HTMLElement).getBoundingClientRect();
+
+    await clickGroupAt(rect.left + rect.width / 2 - left);
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("년"));
+  });
+
+  test("달력 아이콘을 누르면 열리고 포커스는 칸에 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    const left = group().getBoundingClientRect().left;
+    const icon = calendarIcon().getBoundingClientRect();
+
+    await clickGroupAt(icon.left + icon.width / 2 - left);
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("일"));
+  });
+
+  test("달력 아이콘은 장식이라 포커스 대상이 아니고 스크린리더에서 숨는다", async () => {
+    await render(<Birthday />);
+
+    expect(group().querySelector("button")).toBeNull();
+    expect(calendarIcon()).toHaveAttribute("aria-hidden", "true");
+    expect(calendarIcon()).not.toHaveAttribute("tabindex");
+    expect(getComputedStyle(calendarIcon()).pointerEvents).toBe("none");
+  });
+
+  test("포커스가 칸에 있고 닫혀 있을 때 빈 곳을 한 번 누르면 열린다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("년");
+    await closeWithEscape();
+
+    await clickGroupAt(emptyAreaX());
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("일"));
   });
 
   test("열린 채 숫자를 치면 값이 들어가고 달력이 그 달로 간다", async () => {
@@ -446,15 +525,14 @@ describe("칸 포커스로 열기", () => {
     expect(document.activeElement).toBe(segment("일"));
   });
 
-  test("Tab으로 group을 떠나면 닫힌다. 달력 버튼까지는 열려 있다", async () => {
+  test("칸 사이 Tab은 열린 채 두고, 마지막 칸 다음 Tab은 group을 떠나며 닫는다(아이콘은 Tab 순서에 없다)", async () => {
     await render(<Birthday />);
     await userEvent.tab();
     await expect.poll(dialog).not.toBeNull();
 
     await userEvent.tab();
     await userEvent.tab();
-    await userEvent.tab();
-    expect(document.activeElement).toBe(calendarButton());
+    expect(document.activeElement).toBe(segment("일"));
     expect(dialog()).not.toBeNull();
     await userEvent.tab();
 
@@ -505,16 +583,14 @@ describe("칸 포커스로 열기", () => {
     expect(shown()).toBe("2026-12-04");
   });
 
-  test("열린 채 달력 버튼을 누르면 grid로 포커스가 가고, Esc로 닫으면 칸으로 돌아와 다시 열리지 않는다", async () => {
+  test("닫힌 채 Alt+↓를 누르면 열고 grid로 포커스가 간다", async () => {
     await render(<Birthday defaultValue="2026-12-04" />);
     await focusSegment("일");
-    await expect.poll(dialog).not.toBeNull();
-    const opened = dialog();
+    await closeWithEscape();
 
-    await userEvent.click(calendarButton());
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
     await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
-    expect(dialog()).toBe(opened);
     expect(focusedText()).toBe("4");
     await userEvent.keyboard("{Escape}");
     await expectClosed();
@@ -727,7 +803,7 @@ describe("Field", () => {
     expect(group()).not.toHaveAttribute("data-invalid");
   });
 
-  test("Field disabled면 칸에 포커스가 가지 않고 달력 버튼이 막히며 제출되지 않는다", async () => {
+  test("Field disabled면 칸에 포커스가 가지 않고 아이콘도 흐려지며 제출되지 않는다", async () => {
     await render(
       <form data-testid="form">
         <Field label="생일" disabled>
@@ -737,12 +813,15 @@ describe("Field", () => {
     );
     expect(group()).toHaveAttribute("data-disabled", "");
     expect(segments().every((element) => !element.hasAttribute("tabindex"))).toBe(true);
-    expect(calendarButton()).toBeDisabled();
+    // forced-colors는 칸 글자를 CanvasText로 바꾸고 svg의 color는 두어 비교하지 않는다.
+    if (!matchMedia("(forced-colors: active)").matches) {
+      expect(getComputedStyle(calendarIcon()).color).toBe(getComputedStyle(segment("일")).color);
+    }
     const form = page.getByTestId("form").element() as HTMLFormElement;
     expect(new FormData(form).has("birthday")).toBe(false);
   });
 
-  test("readOnly면 칸에 포커스는 가지만 바뀌지 않고, 달력 버튼은 막히며 제출된다", async () => {
+  test("readOnly면 칸에 포커스는 가지만 바뀌지 않고, 달력은 열리지 않으며 제출된다", async () => {
     const onValueChange = vi.fn();
     await render(
       <form data-testid="form">
@@ -754,7 +833,7 @@ describe("Field", () => {
     expect(shown()).toBe("2026-12-04");
     expect(onValueChange).not.toHaveBeenCalled();
     expect(segment("일")).toHaveAttribute("aria-readonly", "true");
-    expect(calendarButton()).toBeDisabled();
+    expect(dialog()).toBeNull();
     const form = page.getByTestId("form").element() as HTMLFormElement;
     expect(new FormData(form).get("birthday")).toBe("2026-12-04");
   });
@@ -763,16 +842,20 @@ describe("Field", () => {
     ["sm", 32],
     ["md", 40],
     ["lg", 48],
-  ] as const)("size %s는 높이 %ipx이고 달력 버튼이 그 안에 들어간다", async (size, height) => {
-    await render(<Birthday size={size} />);
+  ] as const)(
+    "size %s는 높이 %ipx이고 달력 아이콘이 오른쪽 끝 가운데에 있다",
+    async (size, height) => {
+      await render(<Birthday size={size} />);
 
-    expect(group().getBoundingClientRect().height).toBe(height);
-    const outer = group().getBoundingClientRect();
-    const button = calendarButton().getBoundingClientRect();
-    expect(outer.right - button.right).toBeCloseTo(5, 0);
-    expect(button.top).toBeGreaterThan(outer.top);
-    expect(button.bottom).toBeLessThan(outer.bottom);
-  });
+      expect(group().getBoundingClientRect().height).toBe(height);
+      const outer = group().getBoundingClientRect();
+      const icon = calendarIcon().getBoundingClientRect();
+      const [iconSize, inset] = ({ sm: [16, 9], md: [16, 13], lg: [20, 15] } as const)[size];
+      expect(icon.width).toBe(iconSize);
+      expect(outer.right - icon.right).toBeCloseTo(inset, 0);
+      expect(icon.top + icon.height / 2).toBeCloseTo(outer.top + outer.height / 2, 0);
+    },
+  );
 });
 
 describe("포커스된 칸 모양", () => {
