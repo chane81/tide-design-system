@@ -217,7 +217,10 @@ describe("Calendar", () => {
     await render(<Harness isDateUnavailable={isDateUnavailable} autoFocus />);
     await expect.poll(focusedDay).toBe("4");
 
-    expect(isDateUnavailable).toHaveBeenCalledWith("2026-12-05");
+    expect(isDateUnavailable).toHaveBeenCalledWith("2026-12-05", {
+      isWeekend: true,
+      dayOfWeek: 6,
+    });
     expect(day("5")).toHaveAttribute("data-unavailable");
     expect(day("5")).toHaveAttribute("aria-disabled", "true");
 
@@ -226,6 +229,18 @@ describe("Calendar", () => {
     await press("{Enter}");
     await userEvent.click(day("5"), { force: true });
     expect(currentValue()).toBe("");
+  });
+
+  test.each([
+    ["ko-KR", ["5", "6"]],
+    ["ar-AE", ["4", "5"]],
+  ])('"weekend"는 %s의 주말을 막는다', async (locale, weekend) => {
+    await render(<Harness locale={locale} isDateUnavailable="weekend" />);
+
+    const unavailable = ["3", "4", "5", "6", "7"].filter((label) =>
+      day(label).hasAttribute("data-unavailable"),
+    );
+    expect(unavailable).toEqual(weekend);
   });
 
   test("막힌 날은 취소선으로 표시한다", async () => {
