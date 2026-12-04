@@ -49,6 +49,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@internationalized/date": "catalog:",
     "@maskito/core": "catalog:",
     "@maskito/kit": "catalog:",
     "@maskito/react": "catalog:",

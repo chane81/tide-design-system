@@ -170,6 +170,9 @@ catalogs:
     '@changesets/cli':
       specifier: ^3.0.3
       version: 3.0.3
+    '@internationalized/date':
+      specifier: ^3.12.4
+      version: 3.12.4
     '@maskito/core':
       specifier: 5.6.1
       version: 5.6.1
@@ -436,6 +439,9 @@ importers:
 
   packages/components:
     dependencies:
+      '@internationalized/date':
+        specifier: 'catalog:'
+        version: 3.12.4
       '@maskito/core':
         specifier: 'catalog:'
         version: 5.6.1

@@ -13,6 +13,7 @@ minimumReleaseAge: 1440
 catalog:
   "@changesets/changelog-github": ^1.0.1
   "@changesets/cli": ^3.0.3
+  "@internationalized/date": ^3.12.4
   # Maskito는 내부 동작(플러그인 순서, 합성 beforeinput 처리)에 기대므로 범위 없이 고정한다(ADR 0043).
   "@maskito/core": 5.6.1
   "@maskito/kit": 5.6.1

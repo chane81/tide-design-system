@@ -358,6 +358,17 @@ try {
     "Combobox/components/ComboboxPopoverInner.js",
     "Combobox/components/ComboboxItem.js",
     "Combobox/components/ComboboxSection.js",
+    "DatePicker/DatePicker.js",
+    "DatePicker/components/DatePickerGroup.js",
+    "DatePicker/components/DateSegments.js",
+    "DatePicker/components/DateSegment.js",
+    "DatePicker/components/DatePickerPopover.js",
+    "DatePicker/components/DatePickerPopoverInner.js",
+    "DatePicker/components/Calendar.js",
+    "DatePicker/components/CalendarGrid.js",
+    "DatePicker/components/CalendarCell.js",
+    "_internal/hooks/useFieldGroupControl.js",
+    "Field/components/FieldLabelledControl.js",
     "Tabs/hooks/useTabsContext.js",
     "Tabs/components/TabList.js",
     "Tabs/components/Tab.js",
@@ -831,6 +842,21 @@ try {
       comboboxHidden.includes('type="hidden"') &&
       comboboxHidden.includes('value="jp"'),
     "Combobox가 prerender한 HTML에서 입력 이름·설명·오류·기본값이나 숨은 input이 기대와 다르다",
+  );
+
+  // Field 안 DatePicker prerender HTML. 칸은 locale이 아니라 format(dd.MM.yyyy) 순서이고 구분자는 스크린리더에서 숨긴다.
+  // 값은 ISO로 숨은 input에 있다.
+  const dateSegments = html
+    ? [...html.matchAll(/<div[^>]*role="spinbutton"[^>]*>([^<]*)<\/div>/g)]
+    : [];
+  const dateHidden = html?.match(/<input[^>]*name="departure"[^>]*>/)?.[0] ?? "";
+  assert(
+    dateSegments.map((m) => m[1]).join(",") === "04,12,2026" &&
+      dateSegments.map((m) => /aria-label="([^,"]*)/.exec(m[0])?.[1]).join(",") === "일,월,년" &&
+      (html?.match(/<span aria-hidden="true"[^>]*>\.<\/span>/g) ?? []).length === 2 &&
+      dateHidden.includes('value="2026-12-04"') &&
+      /\shidden=""/.test(dateHidden),
+    "DatePicker가 prerender한 HTML에서 칸 순서·이름·구분자나 숨은 input 값이 기대와 다르다",
   );
 
   // Menu prerender HTML. 목록은 열 때 body로 portal되므로 HTML에 menu 역할이 없다.

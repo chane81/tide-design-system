@@ -1,0 +1,335 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button, DatePicker, Field, Input, Select, SelectItem } from "@tide-design/components";
+import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { inField } from "../../libs/inField";
+
+// 열린 달력의 a11y를 보려고 몇몇 story는 play에서 칸을 누르고 Alt+↓로 달력에 들어간다. play는 Docs 페이지에서 돌지 않으므로 문서에서는 닫혀 있다.
+// 오늘 날짜에 따라 화면이 바뀌지 않게 달력을 여는 story는 값을 준다.
+
+const sizes = ["sm", "md", "lg"] as const;
+
+const meta = {
+  title: "Component/DatePicker",
+  component: DatePicker,
+  // react-docgen이 유니온·`Extract<...>` 별칭을 풀지 못한다. 선택지와 타입을 직접 적는다.
+  argTypes: {
+    size: {
+      control: "inline-radio",
+      options: sizes,
+      table: { type: { summary: '"sm" | "md" | "lg"' }, defaultValue: { summary: '"md"' } },
+    },
+    value: { control: false, table: { type: { summary: "string | null" } } },
+    defaultValue: { control: "text" },
+    format: { control: "text", table: { defaultValue: { summary: '"yyyy-MM-dd"' } } },
+    locale: { control: "text", table: { defaultValue: { summary: '"ko-KR"' } } },
+    min: { control: "text" },
+    max: { control: "text" },
+    onValueChange: { control: false },
+    onOpenChange: { control: false },
+    isDateUnavailable: { control: false },
+    invalid: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+    disabled: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+    readOnly: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+    required: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+  },
+} satisfies Meta<typeof DatePicker>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+// 감싸는 요소는 예시 코드에 나오지 않게 decorator에 둔다. 상태가 없는 비교 예시는 렌더된 JSX를 보인다(source.type "dynamic").
+
+/** `index`번째 DatePicker의 첫 칸을 눌러 열고 Alt+↓로 grid에 들어간다. 등장 전환이 끝난 뒤 보이는지 본다. */
+async function openCalendar(canvasElement: HTMLElement, index = 0): Promise<HTMLElement> {
+  const groups = canvasElement.querySelectorAll('[role="group"]:has([role="spinbutton"])');
+  const segment = groups[index]?.querySelector<HTMLElement>('[role="spinbutton"]');
+  if (!segment) throw new Error(`${index}번째 DatePicker가 없다`);
+  await userEvent.click(segment);
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+  await waitFor(() => expect(dialog.contains(dialog.ownerDocument.activeElement)).toBe(true));
+  // 등장 전환(opacity 0에서 시작)이 끝난 뒤 본다.
+  await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
+  await expect(dialog).toBeVisible();
+
+  return dialog;
+}
+
+/** 기본: Field 안의 DatePicker. 칸에 치거나, 입력 칸을 누르면 함께 열리는 달력에서 고른다. */
+export const Basic: Story = {
+  name: "기본",
+  args: { name: "departure", defaultValue: "2026-12-04" },
+  decorators: [
+    inField("w-64", { label: "출발일", description: "연·월·일을 치거나 달력에서 고릅니다." }),
+  ],
+  play: async ({ canvasElement }) => {
+    const dialog = await openCalendar(canvasElement);
+    await expect(dialog.ownerDocument.activeElement?.textContent).toBe("4");
+  },
+};
+
+/** format: 칸 순서와 구분자만 바꾼다. 값과 제출 형식은 늘 `YYYY-MM-DD`다. */
+export const Formats: Story = {
+  name: "format",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  render: () => (
+    <div className="grid w-64 gap-4">
+      <Field label="기본(yyyy-MM-dd)">
+        <DatePicker defaultValue="2026-12-04" />
+      </Field>
+      <Field label="yyyy.MM.dd">
+        <DatePicker defaultValue="2026-12-04" format="yyyy.MM.dd" />
+      </Field>
+      <Field label="yyyy/MM/dd">
+        <DatePicker defaultValue="2026-12-04" format="yyyy/MM/dd" />
+      </Field>
+      <Field label="dd.MM.yyyy">
+        <DatePicker defaultValue="2026-12-04" format="dd.MM.yyyy" />
+      </Field>
+    </div>
+  ),
+};
+
+/** locale: 달력 제목·요일·주 시작과 스크린리더 문구만 바꾼다. 칸 순서는 `format`을 따른다. */
+export const Locales: Story = {
+  name: "locale",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  render: () => (
+    <div className="grid w-64 gap-4">
+      <Field label="영어(en-US)">
+        <DatePicker defaultValue="2026-12-04" locale="en-US" />
+      </Field>
+      <Field label="월요일 시작(ko-KR-u-fw-mon)">
+        <DatePicker defaultValue="2026-12-04" locale="ko-KR-u-fw-mon" />
+      </Field>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await openCalendar(canvasElement, 1);
+    const weekdays = [...dialog.querySelectorAll("thead th")].map((cell) => cell.textContent);
+    await expect(weekdays[0]).toBe("월");
+  },
+};
+
+// 주말 판정에 쓰는 Date는 시각을 붙여 로컬 자정으로 읽는다. 날짜만 넘기면 UTC로 읽혀 하루가 밀릴 수 있다.
+const isWeekend = (date: string): boolean => {
+  const day = new Date(`${date}T00:00`).getDay();
+
+  return day === 0 || day === 6;
+};
+
+/** 선택 제한: `min`·`max` 밖의 날과 `isDateUnavailable`이 막은 날(주말)은 고를 수 없다. */
+export const Limits: Story = {
+  name: "선택 제한",
+  args: {
+    defaultValue: "2026-12-04",
+    min: "2026-12-01",
+    max: "2026-12-24",
+    isDateUnavailable: isWeekend,
+  },
+  decorators: [
+    inField("w-64", { label: "배송 희망일", description: "12월 1일~24일 평일만 고릅니다." }),
+  ],
+  play: async ({ canvasElement }) => {
+    await openCalendar(canvasElement);
+  },
+};
+
+/** 연도·월 화면: 달력 제목의 연도를 누르면 10년 묶음, 월을 누르면 12달이 보인다. 값이 있으면 고른 해·달이 칸에 바로 들어간다. */
+export const YearMonthView: Story = {
+  name: "연도·월 화면",
+  args: { defaultValue: "2026-12-04", min: "2024-03-10" },
+  decorators: [
+    inField("w-64", { label: "생일", description: "제목의 연도·월을 눌러 바꿔 봅니다." }),
+  ],
+  play: async ({ canvasElement }) => {
+    const group = canvasElement.querySelector('[role="group"]:has([role="spinbutton"])');
+    const dialog = await openCalendar(canvasElement);
+    const pick = async (label: string): Promise<void> =>
+      userEvent.click(within(within(dialog).getByRole("grid")).getByText(label, { exact: true }));
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "12월, 월 고르기" }));
+    await pick("6월");
+    await waitFor(() => expect(group?.textContent).toBe("2026-06-04"));
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "2026년, 연도 고르기" }));
+    await pick("2025");
+    await waitFor(() => expect(group?.textContent).toBe("2025-06-04"));
+    await expect(within(dialog).getByRole("grid", { name: "월, 2025년" })).toBeVisible();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "2025년, 연도 고르기" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("grid", { name: "연도, 2020-2029" })).toBeVisible(),
+    );
+    await expect(dialog.ownerDocument.activeElement?.textContent).toBe("2025");
+  },
+};
+
+/** Field와 오류: Field의 설명·오류·필수가 그대로 연결된다. `group`을 주지 않아도 된다. */
+export const InFieldError: Story = {
+  name: "Field와 오류",
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="w-64">
+      <Field
+        label="생년월일"
+        description="주민등록상 날짜를 넣습니다."
+        error="생년월일을 넣으세요."
+        required
+      >
+        <DatePicker name="birthday" />
+      </Field>
+    </div>
+  ),
+};
+
+/** disabled·readOnly: disabled는 칸을 막고 달력을 열지 않으며 제출하지 않는다. readOnly는 읽고 제출만 한다. */
+export const States: Story = {
+  name: "disabled·readOnly",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  render: () => (
+    <div className="grid w-64 gap-4">
+      <Field label="disabled" disabled>
+        <DatePicker defaultValue="2026-12-04" />
+      </Field>
+      <Field label="readOnly">
+        <DatePicker defaultValue="2026-12-04" readOnly />
+      </Field>
+    </div>
+  ),
+};
+
+/** size: 같은 size의 Input·Select·Button과 높이가 같다. */
+export const Sizes: Story = {
+  name: "size",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  render: () => (
+    <div className="flex flex-col gap-3">
+      {sizes.map((size) => (
+        <div key={size} className="flex w-[36rem] items-center gap-2">
+          <DatePicker size={size} aria-label={`날짜 ${size}`} className="w-48" />
+          <Select size={size} aria-label={`정렬 ${size}`} defaultValue="new" className="w-32">
+            <SelectItem value="new">최신순</SelectItem>
+            <SelectItem value="old">오래된순</SelectItem>
+          </Select>
+          <Input size={size} aria-label={`메모 ${size}`} placeholder="메모" className="w-32" />
+          <Button size={size}>검색</Button>
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+// 이름이 Code로 끝나는 상수는 자동 코드로 사용법이 드러나지 않아 따로 적은 예시 코드다. 아래 render와 props·값을 맞춘다.
+const controlledCode = `import { Button, DatePicker, Field } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [value, setValue] = useState<string | null>("2026-12-04");
+
+  return (
+    <>
+      <Field label="출발일">
+        <DatePicker value={value} onValueChange={setValue} format="yyyy.MM.dd" />
+      </Field>
+      <output>값: {value ?? "null"}</output>
+      <Button onClick={() => setValue("2026-12-25")}>12월 25일로 바꾸기</Button>
+      <Button onClick={() => setValue(null)}>비우기</Button>
+    </>
+  );
+}`;
+
+/** 제어: 값을 상태로 갖는다. 화면은 `format`대로, 값은 ISO 문자열이다. */
+export const Controlled: Story = {
+  name: "제어",
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: controlledCode, language: "tsx" } },
+  },
+  render: function Controlled() {
+    const [value, setValue] = useState<string | null>("2026-12-04");
+
+    return (
+      <div className="flex w-64 flex-col items-start gap-3">
+        <Field label="출발일">
+          <DatePicker value={value} onValueChange={setValue} format="yyyy.MM.dd" />
+        </Field>
+        <output className="text-body-sm text-muted">값: {value ?? "null"}</output>
+        <div className="flex gap-2">
+          <Button size="sm" variant="ghost" color="neutral" onClick={() => setValue("2026-12-25")}>
+            12월 25일로 바꾸기
+          </Button>
+          <Button size="sm" variant="ghost" color="neutral" onClick={() => setValue(null)}>
+            비우기
+          </Button>
+        </div>
+      </div>
+    );
+  },
+};
+
+const inFormCode = `import { Button, DatePicker, Field } from "@tide-design/components";
+import { useState } from "react";
+
+export function Example() {
+  const [submitted, setSubmitted] = useState("아직 없음");
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const entries = [...new FormData(event.currentTarget)];
+        setSubmitted(entries.map(([key, value]) => \`\${key}=\${String(value)}\`).join("&"));
+      }}
+    >
+      <Field label="체크인" error="체크인 날짜를 넣으세요." required>
+        <DatePicker name="checkIn" format="dd.MM.yyyy" defaultValue="2026-12-24" />
+      </Field>
+      <Button type="submit">예약</Button>
+      <Button type="reset">되돌리기</Button>
+      <output>제출한 값: {submitted}</output>
+    </form>
+  );
+}`;
+
+/** 폼 제출: `name`으로 ISO 값이 제출된다. `required`면 비었을 때 제출이 막히고 첫 칸으로 포커스가 간다. */
+export const InForm: Story = {
+  name: "폼 제출",
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: inFormCode, language: "tsx" } },
+  },
+  render: function InForm() {
+    const [submitted, setSubmitted] = useState("아직 없음");
+
+    return (
+      <form
+        className="flex w-64 flex-col items-start gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const entries = [...new FormData(event.currentTarget)];
+          setSubmitted(entries.map(([key, value]) => `${key}=${String(value)}`).join("&"));
+        }}
+      >
+        <Field label="체크인" error="체크인 날짜를 넣으세요." required>
+          <DatePicker name="checkIn" format="dd.MM.yyyy" defaultValue="2026-12-24" />
+        </Field>
+        <div className="flex gap-2">
+          <Button type="submit">예약</Button>
+          <Button type="reset" variant="ghost" color="neutral">
+            되돌리기
+          </Button>
+        </div>
+        <output className="text-body-sm text-muted">제출한 값: {submitted}</output>
+      </form>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "예약" }));
+    await expect(canvas.getByText("제출한 값: checkIn=2026-12-24")).toBeInTheDocument();
+  },
+};

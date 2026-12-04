@@ -18,6 +18,7 @@ import {
   Checkbox,
   CheckboxGroup,
   cn,
+  DatePicker,
   Dialog,
   DialogClose,
   DialogContent,
@@ -186,6 +187,10 @@ export default function Page() {
               </ComboboxItem>
             </ComboboxSection>
           </Combobox>
+        </Field>
+        {/* DatePicker는 React Aria 날짜 hook을 쓰는 client Component다. 칸은 format 순서로 그리고 값은 ISO로 제출된다. */}
+        <Field label="출발일" description="연·월·일을 치거나 달력에서 고릅니다.">
+          <DatePicker name="departure" defaultValue="2026-12-04" format="dd.MM.yyyy" />
         </Field>
         {/* Switch는 Field context를 읽는 client Component다. 서버 컴포넌트에서 children label로 쓴다. */}
         <Switch name="news" defaultChecked>

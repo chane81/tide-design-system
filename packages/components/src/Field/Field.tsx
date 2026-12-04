@@ -1,10 +1,13 @@
-// "use client"를 두지 않는다. 서버 컴포넌트도 useId와 client 모듈이 만든 context provider를 쓸 수 있다(React 19).
+// "use client"를 두지 않는다. 서버 컴포넌트도 useId를 쓰고 client Component에 props를 넘길 수 있다(React 19).
 
 import { CircleExclamationPointIcon } from "@tide-design/icons";
 import { useId, type ComponentProps, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "../_internal/libs/cn";
-import { FieldContext, type FieldContextValue } from "../_internal/hooks/useFieldControl";
+import {
+  FieldLabelledControl,
+  type FieldLabelledControlProps,
+} from "./components/FieldLabelledControl";
 
 export interface FieldOwnProps {
   /** 입력창의 이름이 되는 label. 화면에 보인다. */
@@ -21,7 +24,7 @@ export interface FieldOwnProps {
   disabled?: boolean;
   /** label이 가리킬 입력창 id. 주지 않으면 자동으로 만든다. 오류 요약에서 `#id`로 링크할 때 쓴다. `group`이면 묶음의 id다. */
   htmlFor?: string;
-  /** 안에 둔 것이 묶음(`CheckboxGroup`, `RadioGroup`)일 때 `true`. 기본값 `false`. 묶음이 `aria-labelledby`로 label을 쓴다. */
+  /** 안에 둔 것이 묶음(`CheckboxGroup`, `RadioGroup`)일 때 `true`. 기본값 `false`. 묶음이 `aria-labelledby`로 label을 쓴다. 날짜 입력처럼 스스로 알리는 group 입력에는 주지 않아도 된다. */
   group?: boolean;
   /** 입력 Component 하나(Input, Textarea, CheckboxGroup, RadioGroup 등) */
   children: ReactNode;
@@ -61,7 +64,7 @@ export function Field({
   const showDescription = hasContent(description);
   const showError = isInvalid && hasContent(error);
 
-  const value: FieldContextValue = {
+  const value: FieldLabelledControlProps["value"] = {
     controlId,
     labelId,
     // 설명 다음에 오류를 읽는다. 화면 순서와 같다.
@@ -92,17 +95,9 @@ export function Field({
       data-disabled={disabled ? "" : undefined}
       className={cn("flex flex-col gap-1.5", className)}
     >
-      {/* label for는 입력 요소 하나만 가리키므로 묶음은 aria-labelledby로 이 요소를 가리킨다(ADR 0013). */}
-      {group ? (
-        <span id={labelId} className="text-label-md text-default">
-          {labelContent}
-        </span>
-      ) : (
-        <label id={labelId} htmlFor={controlId} className="text-label-md text-default">
-          {labelContent}
-        </label>
-      )}
-      <FieldContext value={value}>{children}</FieldContext>
+      <FieldLabelledControl value={value} group={group} label={labelContent}>
+        {children}
+      </FieldLabelledControl>
       {showDescription ? (
         <p id={descriptionId} className="text-body-sm text-muted">
           {description}

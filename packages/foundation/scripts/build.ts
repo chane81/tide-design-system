@@ -222,6 +222,13 @@ const tailwindCss = [
   `  --default-transition-duration: var(${tideDurationVar("fast")});`,
   `  --default-transition-timing-function: var(${tideEaseVar("out")});`,
   ...zIndexNames.map((name) => `  --z-index-${name}: var(${tideZVar(name)});`),
+  // 입력 커서를 직접 그리는 곳(DatePicker 칸)의 깜빡임
+  "  --animate-caret-blink: caret-blink 1s step-end infinite;",
+  "  @keyframes caret-blink {",
+  "    50% {",
+  "      opacity: 0;",
+  "    }",
+  "  }",
   "}",
   "",
   "@utility focus-ring {",
@@ -232,6 +239,11 @@ const tailwindCss = [
   ...focusFieldCss,
   // 오류 입력창은 같은 모양을 오류 색으로 그린다(ADR 0026).
   '  &[aria-invalid="true"] {',
+  "    border-color: var(--tide-border-danger);",
+  "    @apply ring-(--tide-border-danger-subtle);",
+  "  }",
+  // group 역할은 aria-invalid를 쓸 수 없어 세그먼트 입력은 data-invalid로 고른다.
+  "  &[data-invalid] {",
   "    border-color: var(--tide-border-danger);",
   "    @apply ring-(--tide-border-danger-subtle);",
   "  }",
