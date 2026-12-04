@@ -1,3 +1,4 @@
+import { parseDate } from "@internationalized/date";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -5,6 +6,7 @@ import {
   fromMonthKey,
   monthKey,
   nextPickerKey,
+  shiftYearMonth,
   splitYearMonthTitle,
 } from "./calendarPicker";
 
@@ -76,6 +78,32 @@ describe("calendarPicker", () => {
         { type: "year", text: "2026年" },
         { type: "month", text: "12月" },
       ]);
+    });
+  });
+
+  describe("shiftYearMonth", () => {
+    const shift = (...args: Parameters<typeof shiftYearMonth>): string | undefined =>
+      shiftYearMonth(...args)?.toString();
+
+    test("해·달만 바꾸고 일은 유지한다", () => {
+      expect(shift(parseDate("2020-03-12"), { month: 6 })).toBe("2020-06-12");
+      expect(shift(parseDate("2020-03-12"), { year: 2024 })).toBe("2024-03-12");
+    });
+
+    test("일이 그 달을 넘으면 끝날로 줄인다", () => {
+      expect(shift(parseDate("2024-01-31"), { month: 2 })).toBe("2024-02-29");
+      expect(shift(parseDate("2024-02-29"), { year: 2023 })).toBe("2023-02-28");
+    });
+
+    test("min·max 밖이면 경계로 맞춘다", () => {
+      const limits = { min: parseDate("2024-03-20"), max: parseDate("2024-06-10") };
+      expect(shift(parseDate("2024-05-12"), { month: 3 }, limits)).toBe("2024-03-20");
+      expect(shift(parseDate("2024-05-12"), { month: 6 }, limits)).toBe("2024-06-10");
+    });
+
+    test("맞춘 날이 막힌 날이면 null이다", () => {
+      const isUnavailable = (date: { day: number }): boolean => date.day === 12;
+      expect(shift(parseDate("2020-03-12"), { month: 6 }, { isUnavailable })).toBeUndefined();
     });
   });
 });

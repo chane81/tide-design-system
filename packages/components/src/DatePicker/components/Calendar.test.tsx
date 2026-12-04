@@ -341,9 +341,9 @@ describe("Calendar", () => {
       await expect.poll(heading).toBe("2010-2019");
     });
 
-    test("해를 고르면 그 해의 월 화면, 달을 고르면 그 달의 날짜 화면이고 값은 그대로다", async () => {
+    test("값이 없으면 해를 고르면 그 해의 월 화면, 달을 고르면 그 달의 날짜 화면이고 값은 만들지 않는다", async () => {
       const onValueChange = vi.fn();
-      await render(<Harness value="2026-12-15" onValueChange={onValueChange} />);
+      await render(<Harness referenceDate="2026-12-15" onValueChange={onValueChange} />);
       await button("2026년, 연도 고르기").click();
 
       await userEvent.click(item("2028"));
@@ -371,7 +371,118 @@ describe("Calendar", () => {
 
       await expect.poll(heading).toBe("2028년 3월");
       await expect.poll(focusedDay).toBe("15");
-      expect(currentValue()).toBe("2026-12-15");
+      expect(currentValue()).toBe("");
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("값이 있으면 달을 고르면 값의 달만, 해를 고르면 값의 해만 바꾼다", async () => {
+      const onValueChange = vi.fn();
+      await render(<Harness value="2020-03-12" onValueChange={onValueChange} />);
+
+      await button("3월, 월 고르기").click();
+      await userEvent.click(item("6월"));
+
+      await expect.poll(currentValue).toBe("2020-06-12");
+      expect(onValueChange).toHaveBeenLastCalledWith("2020-06-12");
+      await expect.poll(heading).toBe("2020년 6월");
+      await expect.poll(focusedDay).toBe("12");
+
+      await button("2020년, 연도 고르기").click();
+      await userEvent.click(item("2024"));
+
+      await expect.poll(currentValue).toBe("2024-06-12");
+      await expect.element(button("2024년, 연도 고르기")).toBeInTheDocument();
+      expect(item("6월")).toHaveAttribute("data-selected");
+      await expect.poll(focusedDay).toBe("6월");
+
+      await userEvent.click(item("6월"));
+
+      await expect.poll(heading).toBe("2024년 6월");
+      await expect.poll(focusedDay).toBe("12");
+      expect(onValueChange).toHaveBeenCalledTimes(2);
+    });
+
+    test("일이 고른 달을 넘으면 그 달 끝날로 줄인다", async () => {
+      await render(<Harness value="2024-01-31" />);
+
+      await button("1월, 월 고르기").click();
+      await userEvent.click(item("2월"));
+
+      await expect.poll(currentValue).toBe("2024-02-29");
+      await expect.poll(heading).toBe("2024년 2월");
+
+      await button("2024년, 연도 고르기").click();
+      await userEvent.click(item("2023"));
+
+      await expect.poll(currentValue).toBe("2023-02-28");
+    });
+
+    test("바꾼 날이 min·max 밖이면 경계로 맞춘다", async () => {
+      await render(<Harness value="2024-05-05" min="2024-03-10" max="2026-06-05" />);
+
+      await button("5월, 월 고르기").click();
+      await userEvent.click(item("3월"));
+      await expect.poll(currentValue).toBe("2024-03-10");
+
+      await button("2024년, 연도 고르기").click();
+      await userEvent.click(item("2026"));
+      await expect.poll(currentValue).toBe("2026-03-10");
+
+      await userEvent.click(item("6월"));
+      await expect.poll(currentValue).toBe("2026-06-05");
+      await expect.poll(focusedDay).toBe("5");
+    });
+
+    test("바꾼 날이 막힌 날이면 값은 그대로 두고 그 달만 보인다", async () => {
+      const onValueChange = vi.fn();
+      await render(
+        <Harness
+          value="2020-03-12"
+          onValueChange={onValueChange}
+          isDateUnavailable={(date) => date === "2020-06-12"}
+        />,
+      );
+
+      await button("3월, 월 고르기").click();
+      await userEvent.click(item("6월"));
+
+      await expect.poll(heading).toBe("2020년 6월");
+      expect(currentValue()).toBe("2020-03-12");
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("readOnly면 값은 그대로 두고 그 달만 보인다", async () => {
+      const onValueChange = vi.fn();
+      await render(<Harness readOnly value="2020-03-12" onValueChange={onValueChange} />);
+
+      await button("3월, 월 고르기").click();
+      await userEvent.click(item("6월"));
+      await expect.poll(heading).toBe("2020년 6월");
+      await button("2020년, 연도 고르기").click();
+      await userEvent.click(item("2024"));
+      await expect.element(button("2024년, 연도 고르기")).toBeInTheDocument();
+
+      expect(currentValue()).toBe("2020-03-12");
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    test("onPickerValueChange를 주면 연도·월 화면의 값은 그쪽으로 부른다", async () => {
+      const onValueChange = vi.fn();
+      const onPickerValueChange = vi.fn();
+      await render(
+        <I18nProvider locale="ko-KR">
+          <Calendar
+            value="2020-03-12"
+            onValueChange={onValueChange}
+            onPickerValueChange={onPickerValueChange}
+          />
+        </I18nProvider>,
+      );
+
+      await button("3월, 월 고르기").click();
+      await userEvent.click(item("6월"));
+
+      expect(onPickerValueChange).toHaveBeenCalledExactlyOnceWith("2020-06-12");
       expect(onValueChange).not.toHaveBeenCalled();
     });
 

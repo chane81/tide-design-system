@@ -648,6 +648,63 @@ describe("연도·월 화면", () => {
     await expect.poll(() => document.activeElement).toBe(segment("년"));
   });
 
+  test("값이 있으면 달을 고르면 칸의 월이, 해를 고르면 칸의 연도가 바뀌고 달력은 열려 있다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2020-03-12" onValueChange={onValueChange} />);
+    await openCalendar();
+
+    await userEvent.click(inDialog("3월, 월 고르기"));
+    await userEvent.click(inDialog("6월"));
+
+    await expect.poll(shown).toBe("2020-06-12");
+    expect(hiddenInput().value).toBe("2020-06-12");
+    expect(onValueChange).toHaveBeenLastCalledWith("2020-06-12");
+    await expect.poll(calendarTitle).toBe("2020년 6월");
+    await expect.poll(selectedDay).toBe("12");
+    expect(dialog()).not.toBeNull();
+
+    await userEvent.click(inDialog("2020년, 연도 고르기"));
+    await userEvent.click(inDialog("2024"));
+
+    await expect.poll(shown).toBe("2024-06-12");
+    expect(onValueChange).toHaveBeenLastCalledWith("2024-06-12");
+    await expect.poll(() => inDialog("2024년, 연도 고르기")).toBeTruthy();
+    await expect.poll(focusedText).toBe("6월");
+    expect(dialog()).not.toBeNull();
+  });
+
+  test("일이 고른 달을 넘으면 끝날로, min·max 밖이면 경계로 맞춘다", async () => {
+    await render(<Birthday defaultValue="2024-01-31" max="2024-12-15" />);
+    await openCalendar();
+
+    await userEvent.click(inDialog("1월, 월 고르기"));
+    await userEvent.click(inDialog("2월"));
+    await expect.poll(shown).toBe("2024-02-29");
+
+    await userEvent.click(inDialog("2월, 월 고르기"));
+    await userEvent.click(inDialog("12월"));
+    await expect.poll(shown).toBe("2024-12-15");
+  });
+
+  test("바꾼 날이 막힌 날이면 칸은 그대로 두고 그 달만 보인다", async () => {
+    const onValueChange = vi.fn();
+    await render(
+      <Birthday
+        defaultValue="2020-03-12"
+        onValueChange={onValueChange}
+        isDateUnavailable={(date) => date === "2020-06-12"}
+      />,
+    );
+    await openCalendar();
+
+    await userEvent.click(inDialog("3월, 월 고르기"));
+    await userEvent.click(inDialog("6월"));
+
+    await expect.poll(calendarTitle).toBe("2020년 6월");
+    expect(shown()).toBe("2020-03-12");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   test("칸 포커스로 열린 채 마우스로 해·달·날짜를 고르면 값이 들어가고 포커스는 칸으로 돌아온다", async () => {
     const onValueChange = vi.fn();
     await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
@@ -661,8 +718,9 @@ describe("연도·월 화면", () => {
     await userEvent.click(inDialog("2031"));
     await userEvent.click(inDialog("3월"));
     await expect.poll(calendarTitle).toBe("2031년 3월");
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(shown()).toBe("2026-12-04");
+    expect(onValueChange.mock.calls).toEqual([["2031-12-04"], ["2031-03-04"]]);
+    expect(shown()).toBe("2031-03-04");
+    expect(dialog()).not.toBeNull();
 
     const day = [
       ...(dialog()?.querySelectorAll<HTMLElement>('[role="gridcell"] > div') ?? []),
@@ -670,7 +728,7 @@ describe("연도·월 화면", () => {
     await userEvent.click(day as HTMLElement);
 
     await expectClosed();
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2031-03-15");
+    expect(onValueChange).toHaveBeenLastCalledWith("2031-03-15");
     await expect.poll(() => group().contains(document.activeElement)).toBe(true);
     await userEvent.click(segment("일"));
     await expect.poll(dialog).not.toBeNull();
@@ -736,6 +794,25 @@ describe("제어와 비제어", () => {
     await expect.element(page.getByTestId("value")).toHaveTextContent("2026-12-25");
     // 일 칸에 2를 친 순간 세 칸이 모두 차 한 번, 5를 더 쳐 25일이 되며 한 번 더 부른다.
     expect(onValueChange.mock.calls).toEqual([["2026-12-02"], ["2026-12-25"]]);
+  });
+
+  test("제어 모드에서 연도·월 화면도 onValueChange로 알리고 value가 바뀌어야 칸이 바뀐다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Controlled onValueChange={onValueChange} />);
+    await openCalendar();
+
+    const monthButton = [...(dialog()?.querySelectorAll("button") ?? [])].find(
+      (element) => element.getAttribute("aria-label") === "12월, 월 고르기",
+    );
+    await userEvent.click(monthButton as HTMLElement);
+    const june = [...(dialog()?.querySelectorAll<HTMLElement>('[role="button"]') ?? [])].find(
+      (element) => element.textContent === "6월",
+    );
+    await userEvent.click(june as HTMLElement);
+
+    await expect.poll(shown).toBe("2026-06-04");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-06-04");
+    expect(page.getByTestId("value").element()).toHaveTextContent("2026-06-04");
   });
 
   test("제어 값이 바뀌지 않으면 달력에서 골라도 칸은 그대로다", async () => {
