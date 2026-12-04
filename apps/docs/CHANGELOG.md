@@ -1,5 +1,11 @@
 # @tide-tds/docs
 
+## 0.13.3
+
+### 수정 (patch)
+
+- [#147](https://github.com/chane81/tide-design-system/pull/147) [`b700543`](https://github.com/chane81/tide-design-system/commit/b700543c0f60d2eac5614c9141a6e6cb48076434) [@chane81](https://github.com/chane81) - `DatePicker` 문서에 「react-hook-form·zod와 함께 쓰기」를 더했습니다. `Controller` 연결 코드, react-hook-form `mode`별로 보이는 문구, 달력 규칙과 zod 규칙을 함께 적는 이유, `<form noValidate>`, 제출 실패 때 포커스를 적고 play가 있는 예시를 붙였습니다. `Field` 문서 「오류 보이기」에 `noDefaultError` 안내를 더했습니다.
+
 ## 0.13.2
 
 ### 수정 (patch)
