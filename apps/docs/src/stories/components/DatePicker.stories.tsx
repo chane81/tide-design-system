@@ -39,7 +39,7 @@ const meta = {
     isDateUnavailable: {
       control: false,
       table: {
-        type: { summary: '"weekend" | (date: string, info: DateUnavailableInfo) => boolean' },
+        type: { summary: '"weekend" | (info: DateUnavailableInfo) => boolean' },
       },
     },
     invalid: { control: "boolean", table: { defaultValue: { summary: "false" } } },
@@ -145,38 +145,42 @@ export const Limits: Story = {
 };
 
 const holidays = new Set(["2026-12-25", "2027-01-01"]);
-const isClosed = (date: string, { isWeekend }: DateUnavailableInfo): boolean =>
-  isWeekend || holidays.has(date);
+// 3은 수요일이다. dayOfWeek는 locale과 무관하게 0이 일요일이다.
+const isClosed = ({ date, isWeekend, dayOfWeek }: DateUnavailableInfo): boolean =>
+  isWeekend || dayOfWeek === 3 || holidays.has(date);
 
 const closedDaysCode = `import { DatePicker, Field, type DateUnavailableInfo } from "@tide-design/components";
 
 const holidays = new Set(["2026-12-25", "2027-01-01"]);
-const isClosed = (date: string, { isWeekend }: DateUnavailableInfo): boolean =>
-  isWeekend || holidays.has(date);
+// 3은 수요일이다. dayOfWeek는 locale과 무관하게 0이 일요일이다.
+const isClosed = ({ date, isWeekend, dayOfWeek }: DateUnavailableInfo): boolean =>
+  isWeekend || dayOfWeek === 3 || holidays.has(date);
 
 export function Example() {
   return (
-    <Field label="방문 예약일" description="주말과 공휴일(12월 25일, 1월 1일)은 쉽니다.">
+    <Field label="방문 예약일" description="주말, 매주 수요일, 공휴일(12월 25일, 1월 1일)은 쉽니다.">
       <DatePicker defaultValue="2026-12-24" isDateUnavailable={isClosed} />
     </Field>
   );
 }`;
 
-/** 주말과 공휴일: 함수는 두 번째 인자의 `isWeekend`로 주말을 보고, 공휴일은 날짜 문자열로 비교한다. */
+/** 휴무일: 함수가 받는 객체의 `isWeekend`로 주말, `dayOfWeek`로 매주 수요일, `date`로 공휴일을 막는다. */
 export const ClosedDays: Story = {
-  name: "주말과 공휴일 막기",
+  name: "주말·정기 휴무·공휴일 막기",
   parameters: { docs: { source: { code: closedDaysCode, language: "tsx" } } },
   args: { defaultValue: "2026-12-24", isDateUnavailable: isClosed },
   decorators: [
     inField("w-64", {
       label: "방문 예약일",
-      description: "주말과 공휴일(12월 25일, 1월 1일)은 쉽니다.",
+      description: "주말, 매주 수요일, 공휴일(12월 25일, 1월 1일)은 쉽니다.",
     }),
   ],
   play: async ({ canvasElement }) => {
     const dialog = await openCalendar(canvasElement);
-    const christmas = within(dialog).getByText("25", { exact: true });
-    await expect(christmas).toHaveAttribute("data-unavailable");
+    const day = (label: string): HTMLElement => within(dialog).getByText(label, { exact: true });
+    await expect(day("25")).toHaveAttribute("data-unavailable");
+    await expect(day("23")).toHaveAttribute("data-unavailable");
+    await expect(day("24")).not.toHaveAttribute("data-unavailable");
   },
 };
 
