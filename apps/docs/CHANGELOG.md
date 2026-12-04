@@ -1,5 +1,11 @@
 # @tide-tds/docs
 
+## 0.13.4
+
+### 수정 (patch)
+
+- [#149](https://github.com/chane81/tide-design-system/pull/149) [`dc284a9`](https://github.com/chane81/tide-design-system/commit/dc284a912257b7f5ef9809cdcbb7811397134ed8) [@chane81](https://github.com/chane81) - `DatePicker` 「react-hook-form·zod」 예시를 열면 검사용 입력이 자동으로 진행되던 것을 고쳤습니다. 예시는 빈 폼으로 보이고, 제출 흐름 검사는 숨긴 스토리에서 돕니다.
+
 ## 0.13.3
 
 ### 수정 (patch)
