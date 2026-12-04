@@ -346,7 +346,7 @@ describe("칸 포커스로 열기", () => {
     await expect.poll(dialog).not.toBeNull();
 
     await userEvent.keyboard("1");
-    await expect.poll(shown).toBe("2026-12-01");
+    await expect.poll(shown).toBe("2026-12-1");
     await settle();
     expect(selectedDay()).toBe("4");
 
@@ -384,6 +384,25 @@ describe("칸 포커스로 열기", () => {
 
     await expect.poll(() => document.activeElement).toBe(segment("월"));
     await expect.poll(selectedDay).toBe("1");
+  });
+
+  test("치는 중에는 친 숫자 그대로 보이고, 칸 입력이 끝나거나 칸을 떠나면 0을 채운다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+    await userEvent.keyboard("2");
+    await expect.poll(() => segment("일").textContent).toBe("2");
+    await userEvent.keyboard("5");
+    await expect.poll(() => segment("일").textContent).toBe("25");
+
+    await focusSegment("월");
+    await userEvent.keyboard("1");
+    await expect.poll(() => segment("월").textContent).toBe("1");
+    await focusSegment("일");
+    await expect.poll(() => segment("월").textContent).toBe("01");
+
+    await focusSegment("월");
+    await userEvent.keyboard("3");
+    await expect.poll(() => segment("월").textContent).toBe("03");
   });
 
   test("Esc로 닫으면 포커스는 칸에 남고 다시 열리지 않는다. 칸을 다시 누르면 열린다", async () => {

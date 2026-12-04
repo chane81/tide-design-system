@@ -29,7 +29,7 @@ export function DateSegment({
 }: DateSegmentProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null);
   const { segmentProps } = useDateSegment(segment, state, ref);
-  const entryProps = useSegmentEntry(segment, state, ref, onEntryChange);
+  const { entryProps, entered } = useSegmentEntry(segment, state, ref, onEntryChange);
 
   return (
     <div
@@ -40,7 +40,8 @@ export function DateSegment({
       data-segment=""
       className={cn(segmentClass, segmentCaretClass, segment.type === "year" && yearSegmentClass)}
     >
-      {segment.isPlaceholder ? placeholder : segment.text}
+      {/* 치는 중에는 친 숫자 그대로 보이고, 칸 입력이 끝나거나 칸을 떠나면 0을 채운다. */}
+      {entered || (segment.isPlaceholder ? placeholder : segment.text)}
     </div>
   );
 }

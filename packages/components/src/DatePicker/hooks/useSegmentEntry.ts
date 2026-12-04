@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
 import type { DateFieldState, DateSegment } from "react-stately";
 
 import { enterSegmentDigit, eraseSegmentDigit } from "../libs/segmentEntry";
@@ -9,6 +16,13 @@ export interface SegmentEntryProps {
   readonly onFocus: () => void;
   readonly onBlur: () => void;
   readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+}
+
+export interface SegmentEntry {
+  /** 칸에 펼칠 props */
+  readonly entryProps: SegmentEntryProps;
+  /** 치는 중인 숫자 그대로(`2`). 칸 입력이 끝났거나 치지 않았으면 `""`. */
+  readonly entered: string;
 }
 
 // useSpinButton이 값을 한 번에 바꾸는 키. React Aria도 이 키에서 친 자릿수를 비운다.
@@ -20,11 +34,13 @@ export function useSegmentEntry(
   state: DateFieldState,
   ref: RefObject<HTMLElement | null>,
   onEntryChange: (entering: boolean) => void,
-): SegmentEntryProps {
+): SegmentEntry {
   const enteredRef = useRef("");
+  const [entered, setEntered] = useState("");
   const update = (next: string): void => {
     const was = enteredRef.current !== "";
     enteredRef.current = next;
+    setEntered(next);
     if (was !== (next !== "")) onEntryChange(next !== "");
   };
 
@@ -45,13 +61,16 @@ export function useSegmentEntry(
   }, [ref]);
 
   return {
-    onFocus: () => update(""),
-    onBlur: () => update(""),
-    onKeyDown: (event) => {
-      if (event.key === "Backspace" || event.key === "Delete") {
-        const editable = !state.isReadOnly && !segment.isPlaceholder;
-        update(editable ? eraseSegmentDigit(segment.text) : "");
-      } else if (spinKeys.has(event.key)) update("");
+    entered,
+    entryProps: {
+      onFocus: () => update(""),
+      onBlur: () => update(""),
+      onKeyDown: (event) => {
+        if (event.key === "Backspace" || event.key === "Delete") {
+          const editable = !state.isReadOnly && !segment.isPlaceholder;
+          update(editable ? eraseSegmentDigit(enteredRef.current || segment.text) : "");
+        } else if (spinKeys.has(event.key)) update("");
+      },
     },
   };
 }
