@@ -13,7 +13,6 @@ import * as DatePickerStories from "./DatePicker.stories";
 ## 사용 시점
 
 - 출발일·마감일·생년월일처럼 시각 없는 날짜 하나를 받을 때
-- 고를 수 있는 날을 범위(`min`·`max`)나 규칙(`isDateUnavailable`)으로 막아야 할 때
 
 ## 쓰지 않을 때
 
@@ -55,6 +54,8 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 ### 고를 수 있는 날 막기
 
 `min`·`max` 밖의 날은 달력에서 막히고 포커스도 가지 않습니다. `isDateUnavailable(date)`가 `true`를 돌려준 날은 포커스는 가지만 고를 수 없습니다. 막힌 날은 취소선으로 보입니다. 칸에 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태가 됩니다.
+
+아래 예시는 `min`·`max`로 12월 1일~24일만 열고, `isDateUnavailable`로 그 안의 토·일(5·6·12·13·19·20일)을 막습니다.
 
 <Canvas of={DatePickerStories.Limits} />
 

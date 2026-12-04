@@ -121,9 +121,32 @@ const isWeekend = (date: string): boolean => {
   return day === 0 || day === 6;
 };
 
-/** 선택 제한: `min`·`max` 밖의 날과 `isDateUnavailable`이 막은 날(주말)은 고를 수 없다. */
+const limitsCode = `import { DatePicker, Field } from "@tide-design/components";
+
+// 날짜만 넘기면 UTC로 읽혀 하루가 밀릴 수 있어 로컬 자정으로 읽는다.
+const isWeekend = (date: string): boolean => {
+  const day = new Date(\`\${date}T00:00\`).getDay();
+
+  return day === 0 || day === 6;
+};
+
+export function Example() {
+  return (
+    <Field label="배송 희망일" description="12월 1일~24일 평일만 고릅니다.">
+      <DatePicker
+        defaultValue="2026-12-04"
+        min="2026-12-01"
+        max="2026-12-24"
+        isDateUnavailable={isWeekend}
+      />
+    </Field>
+  );
+}`;
+
+/** 선택 제한: `min`·`max` 밖의 날(25일~)과 `isDateUnavailable`이 막은 토·일은 고를 수 없다. */
 export const Limits: Story = {
   name: "선택 제한",
+  parameters: { docs: { source: { code: limitsCode, language: "tsx" } } },
   args: {
     defaultValue: "2026-12-04",
     min: "2026-12-01",
