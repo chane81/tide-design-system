@@ -1,0 +1,38 @@
+# 09. 입력 칸 포커스로 달력 열기
+
+Status: resolved
+Type: task
+Blocked by: 07
+
+## 문제
+
+지금은 달력 버튼을 눌러야만 달력이 열린다. 사용자 결정(2026-12-04)으로 입력 칸에 포커스가 들어오면 달력 Popover를 바로 연다. 포커스는 칸에 그대로 두어 열린 채 바로 연·월·일을 칠 수 있어야 한다([ADR 0045](../../../decisions/0045-date-picker-react-aria-iso-string.md)).
+
+## 범위
+
+- 기본 동작으로 한다(prop 없음).
+- **열림:** 세그먼트(또는 group 빈 곳을 눌러 세그먼트로 간 포커스)에 포커스가 group·Popover 밖에서 새로 들어오면 연다. 마우스·터치·Tab 모두. `disabled`·`readOnly`면 열지 않는다.
+- **포커스:** 칸에 그대로 둔다. 이 경우 Popover는 non-modal(바깥 inert·스크롤 잠금·포커스 가두기 없음)로 둔다. 친 값이 완성되면 달력이 그 달로 따라간다.
+- **닫힘:** 날짜 고르기, Escape(포커스는 칸에 남음), 포커스가 group·Popover 밖으로 나감, 바깥 클릭.
+- **다시 열지 않음:** Escape로 닫은 뒤 같은 칸, 달력에서 고른 뒤 칸·버튼으로 돌아오는 포커스.
+- **달력 버튼:** 지금처럼 열고 달력 grid로 포커스를 옮긴다. 이미 칸 포커스로 열려 있으면 grid로 포커스만 옮긴다.
+- 접근성 연결(`aria-expanded` 등)은 React Aria가 주는 것을 확인해 맞춘다.
+- 테스트, docs 스토리 play, MDX 동작 설명, changeset.
+
+## 완료 조건
+
+- `pnpm turbo run typecheck test build smoke --affected`, `pnpm lint`, `pnpm format:check` 통과
+
+## Comments
+
+### 2026-12-04 구현
+
+- `DatePicker/hooks/useOpenOnFocus.ts`: group `onFocus`에서 세그먼트(`data-segment`)로 포커스가 group·Popover 밖에서 들어오면 `fieldMode`로 연다. `onBlur`는 포커스가 group·Popover 밖으로 가면 닫는다(`relatedTarget`이 없으면 바깥 클릭 처리에 맡김). `onKeyDown` Esc로 닫고, Alt+↓·↑는 grid로 들어간다.
+- 다시 열지 않기: Popover 안에 포커스가 있는 채 닫히면 FocusScope가 퇴장 전환 뒤 rAF에 포커스를 돌려준다(`relatedTarget` 없음). 닫힐 때 깃발을 세우고 다음 `focusin` 한 번을 무시한다. Esc는 포커스가 칸에 남아 `focusin`이 없다.
+- Popover: `fieldMode`면 `usePopover` `isNonModal`(inert·스크롤 잠금 없음, `isDismissable` 꺼짐)이라 `useInteractOutside`로 바깥 클릭을 직접 닫고, `shouldCloseOnInteractOutside`로 group을 바깥에서 뺀다. `useDialog`는 열릴 때 dialog로 포커스를 옮겨 빼고 `role="dialog"`·`tabIndex`·`aria-labelledby`를 직접 붙였다. 가두기는 `OverlayPortal` `containFocus`(Overlay `shouldContainFocus`)로 달력 모드에서만 켠다. grid 포커스는 `Calendar` `autoFocus` 대신 Inner effect가 `tabindex="0"` 칸에 준다(열린 채 모드를 바꿀 때도 같은 길).
+- 달력 따라가기: `Calendar`가 값이 바뀌면 `setFocusedDate`로 그 달을 보인다(react-stately 3.51.0 `useCalendarState`는 값이 바뀌어도 포커스 날을 옮기지 않는다). Calendar를 `key`로 다시 만들면 고를 때 칸이 DOM에서 빠져 위 깃발이 서지 않아 쓰지 않았다.
+- `_internal`: `usePopoverOverlay`에 `shouldCloseOnInteractOutside`, `OverlayPortal`에 `containFocus` 옵션을 더했다. 기존 사용처는 기본값이라 그대로다.
+- 바뀐 기존 테스트: 「범위 밖 날짜를 치면 오류 상태」와 「폼 제출·reset」은 칸을 누른 뒤 아래 버튼을 누른다. 열린 달력이 버튼을 덮어 클릭이 막히므로 먼저 Esc로 닫게 했다.
+- 문서: MDX에 「달력 열기」 절, 포커스·키보드 표(Esc, Alt+↓) 갱신. 스토리 play는 달력 버튼으로 열어 그대로 통과한다.
+- changeset: `date-picker.md`(미배포 minor) 문구를 고치고 empty changeset을 더했다.
+- 확인하지 못한 것: 실제 스크린리더 낭독, 모바일 실기기 터치(가상 키보드와 Popover가 함께 뜨는 모양), Storybook 눈 확인.

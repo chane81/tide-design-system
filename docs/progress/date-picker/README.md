@@ -17,6 +17,7 @@
 | [06](issues/06-date-picker.md)                         | DatePicker(세그먼트 + Popover 달력 + 폼 제출)                   | resolved        | 03, 04, 05 |
 | [07](issues/07-date-picker-docs.md)                    | DatePicker 문서(스토리·MDX)                                     | resolved        | 06         |
 | [08](issues/08-date-range-picker.md)                   | DateRangePicker(2차)                                            | needs-triage    | 07         |
+| [09](issues/09-open-on-focus.md)                       | 입력 칸 포커스로 달력 열기                                      | resolved        | 07         |
 
 ## 단계
 
