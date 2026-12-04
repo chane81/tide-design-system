@@ -14,7 +14,7 @@ import { Field } from "../Field/Field";
 import { Input } from "../Input/Input";
 import { formatNumber } from "./libs/formatNumber";
 import { NumberFormatInput, type NumberFormatInputProps } from "./NumberFormatInput";
-import type { NumberFormatOptions, NumericFormatOptions } from "./types";
+import type { NumberFormatOptions, NumericFormatOptions, NumericRangeOptions } from "./types";
 
 type ValueChangeHandler = NonNullable<NumberFormatInputProps["onValueChange"]>;
 type Change = Parameters<ValueChangeHandler>[0];
@@ -24,6 +24,7 @@ function Controlled({
   changes,
   ...props
 }: NumericFormatOptions &
+  NumericRangeOptions &
   Pick<ComponentProps<"input">, "onCompositionStart" | "onInput"> & {
     initial?: number | null;
     changes?: Change[];
@@ -250,6 +251,60 @@ describe("숫자 모드", () => {
       digits: "1234567.5",
     });
     await expect.element(page.getByRole("textbox", { name: "공백" })).toHaveValue("1 234 567");
+  });
+});
+
+describe("min·max", () => {
+  test("max를 넘는 양수는 치는 중에 max로 맞추고 그 값을 알린다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} groupStyle={3} max={1000} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("1500");
+    await expect.element(textbox()).toHaveValue("1,000");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("1000");
+    expect(changes.at(-1)).toEqual({ value: 1000, formattedValue: "1,000", digits: "1000" });
+  });
+
+  test("min보다 작은 양수는 치는 동안 두고 칸을 벗어날 때 min으로 맞춘다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} min={10} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("3");
+    await expect.element(textbox()).toHaveValue("3");
+    await userEvent.keyboard("{Tab}");
+    await expect.element(textbox()).toHaveValue("10");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("10");
+    expect(changes.at(-1)).toEqual({ value: 10, formattedValue: "10", digits: "10" });
+  });
+
+  test("allowNegative면 min보다 작은 음수를 치는 중에 min으로 맞춘다", async () => {
+    await render(<Controlled allowNegative min={-50} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("-80");
+    await expect.element(textbox()).toHaveValue("-50");
+    await expect.element(page.getByTestId("value")).toHaveTextContent("-50");
+  });
+
+  test("allowNegative가 아니면 음수 min을 주어도 음수를 받지 않는다", async () => {
+    await render(<Controlled min={-50} />);
+    await userEvent.click(textbox());
+    await userEvent.keyboard("-3");
+    await expect.element(textbox()).toHaveValue("3");
+  });
+
+  test("바깥에서 준 범위 밖 value는 맞추지 않고 그대로 보인다", async () => {
+    const changes: Change[] = [];
+    await render(<Controlled changes={changes} groupStyle={3} max={100} initial={5} />);
+    await expect.element(textbox()).toHaveValue("5");
+    await page.getByRole("button", { name: "5000" }).click();
+    await expect.element(textbox()).toHaveValue("5,000");
+    expect(changes).toEqual([]);
+  });
+
+  test("min·max는 <input> 속성으로 넘기지 않는다", async () => {
+    await render(<NumberFormatInput aria-label="금액" min={0} max={100} />);
+    await expect.element(textbox()).not.toHaveAttribute("min");
+    await expect.element(textbox()).not.toHaveAttribute("max");
   });
 });
 
@@ -584,6 +639,8 @@ describe("패턴 모드", () => {
     void (<NumberFormatInput type="number" />);
     // @ts-expect-error -- 패턴 모드는 groupStyle도 받지 않는다.
     void (<NumberFormatInput mask="###" groupStyle={3} />);
+    // @ts-expect-error -- 패턴 모드는 min·max도 받지 않는다.
+    void (<NumberFormatInput mask="###" max={100} />);
     void (<NumberFormatInput mask="###" value="012" />);
   });
 });

@@ -17,6 +17,7 @@ export type {
   MaskFormatOptions,
   NumberFormatOptions,
   NumericFormatOptions,
+  NumericRangeOptions,
 } from "./NumberFormatInput/types";
 export {
   Checkbox,

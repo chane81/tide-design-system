@@ -1,7 +1,7 @@
 import { maskitoTransform, type MaskitoOptions, type MaskitoPreprocessor } from "@maskito/core";
 import { maskitoNumber, type MaskitoNumberParams } from "@maskito/kit";
 
-import type { NumberFormatter, NumericFormatOptions } from "../types";
+import type { NumberFormatter, NumericFormatOptions, NumericRangeOptions } from "../types";
 import { createCaretGuard } from "./caretGuard";
 import { resolveSeparators, toNumericString } from "./numericFormat";
 import { splitDigits } from "./splitDigits";
@@ -13,15 +13,20 @@ const REJECTED = "\0";
 const fold = (text: string): string => text.normalize("NFKC").toLowerCase();
 
 /** 숫자 모드 포맷 규칙. 구분자는 `formatNumber`와 같은 방법으로 고른다. */
-export function createNumericFormatter(options: NumericFormatOptions): NumberFormatter {
+export function createNumericFormatter(
+  options: NumericFormatOptions & NumericRangeOptions,
+): NumberFormatter {
   const { groupSize, group, decimal, decimalKeys } = resolveSeparators(options);
   const prefix = options.prefix ?? "";
   const suffix = options.suffix ?? "";
   const foldedSuffix = fold(suffix);
   const allowNegative = options.allowNegative ?? false;
   const { decimalPlaces } = options;
+  // 옵션은 JSON으로 비교해서 오므로 ±Infinity가 null로 온다. Maskito는 undefined일 때만 기본값을 쓴다.
+  const min = options.min ?? undefined;
+  const max = options.max ?? undefined;
 
-  const params: MaskitoNumberParams = {
+  const display: MaskitoNumberParams = {
     prefix,
     postfix: suffix,
     thousandSeparator: group,
@@ -34,6 +39,12 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
     minusSign: "-",
     negativePattern: "minusFirst",
     ...(allowNegative ? {} : { min: 0 }),
+  };
+  // 바깥에서 받은 value는 범위로 맞추지 않는다. 범위는 사용자가 친 값에만 쓴다.
+  const params: MaskitoNumberParams = {
+    ...display,
+    min: allowNegative ? min : Math.max(min ?? 0, 0),
+    max,
   };
 
   /** prefix·suffix를 뺀 숫자 부분. prefix·suffix 안의 점을 소수점으로 보지 않으려고 쓴다. */
@@ -162,7 +173,7 @@ export function createNumericFormatter(options: NumericFormatOptions): NumberFor
 
       return signed === ""
         ? ""
-        : maskitoTransform(signed.replace(".", decimal), maskitoNumber(params));
+        : maskitoTransform(signed.replace(".", decimal), maskitoNumber(display));
     },
     toValue: (digits) => {
       const value = Number.parseFloat(digits);

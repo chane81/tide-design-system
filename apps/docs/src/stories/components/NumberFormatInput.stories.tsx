@@ -38,6 +38,8 @@ const meta = {
     decimalPlaces: { control: "number" },
     fixedDecimalPlaces: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     allowNegative: { control: "boolean", table: { defaultValue: { summary: "false" } } },
+    min: { control: "number" },
+    max: { control: "number" },
     groupSeparator: { control: "text", table: { defaultValue: { summary: '","' } } },
     decimalSeparator: { control: "text", table: { defaultValue: { summary: '"."' } } },
     locale: { control: "text" },
@@ -160,6 +162,29 @@ export const NumericOptions: Story = {
           decimalPlaces={0}
           defaultValue={-32000}
         />
+      </Field>
+    </>
+  ),
+};
+
+/** 값 범위: max를 넘는 양수는 치는 중에, min보다 작은 양수는 칸을 벗어날 때 맞춘다. */
+export const Range: Story = {
+  name: "값 범위",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [
+    (Story) => (
+      <div className="flex max-w-sm flex-col gap-4">
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => (
+    <>
+      <Field label="할인율" description="0~100까지 받는다">
+        <NumberFormatInput suffix="%" decimalPlaces={0} min={0} max={100} />
+      </Field>
+      <Field label="주문 수량" description="10개부터 999개까지 받는다">
+        <NumberFormatInput suffix="개" decimalPlaces={0} min={10} max={999} defaultValue={10} />
       </Field>
     </>
   ),
