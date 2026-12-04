@@ -1,5 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, DatePicker, Field, Input, Select, SelectItem } from "@tide-design/components";
+import {
+  Button,
+  DatePicker,
+  Field,
+  Input,
+  Select,
+  SelectItem,
+  type DateUnavailableInfo,
+} from "@tide-design/components";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -28,7 +36,12 @@ const meta = {
     max: { control: "text" },
     onValueChange: { control: false },
     onOpenChange: { control: false },
-    isDateUnavailable: { control: false },
+    isDateUnavailable: {
+      control: false,
+      table: {
+        type: { summary: '"weekend" | (info: DateUnavailableInfo) => boolean' },
+      },
+    },
     invalid: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     disabled: { control: "boolean", table: { defaultValue: { summary: "false" } } },
     readOnly: { control: "boolean", table: { defaultValue: { summary: "false" } } },
@@ -114,27 +127,60 @@ export const Locales: Story = {
   },
 };
 
-// 주말 판정에 쓰는 Date는 시각을 붙여 로컬 자정으로 읽는다. 날짜만 넘기면 UTC로 읽혀 하루가 밀릴 수 있다.
-const isWeekend = (date: string): boolean => {
-  const day = new Date(`${date}T00:00`).getDay();
-
-  return day === 0 || day === 6;
-};
-
-/** 선택 제한: `min`·`max` 밖의 날과 `isDateUnavailable`이 막은 날(주말)은 고를 수 없다. */
+/** 선택 제한: `min`·`max` 밖의 날(25일~)과 `isDateUnavailable: "weekend"`가 막은 토·일은 고를 수 없다. */
 export const Limits: Story = {
   name: "선택 제한",
   args: {
     defaultValue: "2026-12-04",
     min: "2026-12-01",
     max: "2026-12-24",
-    isDateUnavailable: isWeekend,
+    isDateUnavailable: "weekend",
   },
   decorators: [
     inField("w-64", { label: "배송 희망일", description: "12월 1일~24일 평일만 고릅니다." }),
   ],
   play: async ({ canvasElement }) => {
     await openCalendar(canvasElement);
+  },
+};
+
+const holidays = new Set(["2026-12-25", "2027-01-01"]);
+// 3은 수요일이다. dayOfWeek는 locale과 무관하게 0이 일요일이다.
+const isClosed = ({ date, isWeekend, dayOfWeek }: DateUnavailableInfo): boolean =>
+  isWeekend || dayOfWeek === 3 || holidays.has(date);
+
+const closedDaysCode = `import { DatePicker, Field, type DateUnavailableInfo } from "@tide-design/components";
+
+const holidays = new Set(["2026-12-25", "2027-01-01"]);
+// 3은 수요일이다. dayOfWeek는 locale과 무관하게 0이 일요일이다.
+const isClosed = ({ date, isWeekend, dayOfWeek }: DateUnavailableInfo): boolean =>
+  isWeekend || dayOfWeek === 3 || holidays.has(date);
+
+export function Example() {
+  return (
+    <Field label="방문 예약일" description="주말, 매주 수요일, 공휴일(12월 25일, 1월 1일)은 쉽니다.">
+      <DatePicker defaultValue="2026-12-24" isDateUnavailable={isClosed} />
+    </Field>
+  );
+}`;
+
+/** 휴무일: 함수가 받는 객체의 `isWeekend`로 주말, `dayOfWeek`로 매주 수요일, `date`로 공휴일을 막는다. */
+export const ClosedDays: Story = {
+  name: "주말·정기 휴무·공휴일 막기",
+  parameters: { docs: { source: { code: closedDaysCode, language: "tsx" } } },
+  args: { defaultValue: "2026-12-24", isDateUnavailable: isClosed },
+  decorators: [
+    inField("w-64", {
+      label: "방문 예약일",
+      description: "주말, 매주 수요일, 공휴일(12월 25일, 1월 1일)은 쉽니다.",
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const dialog = await openCalendar(canvasElement);
+    const day = (label: string): HTMLElement => within(dialog).getByText(label, { exact: true });
+    await expect(day("25")).toHaveAttribute("data-unavailable");
+    await expect(day("23")).toHaveAttribute("data-unavailable");
+    await expect(day("24")).not.toHaveAttribute("data-unavailable");
   },
 };
 

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
+import type { DateUnavailableInfo } from "../DatePicker";
 import { Calendar, type CalendarProps } from "./Calendar";
 
 interface HarnessProps extends Partial<CalendarProps> {
@@ -213,11 +214,15 @@ describe("Calendar", () => {
   });
 
   test("isDateUnavailable 날짜는 포커스는 가지만 고를 수 없다", async () => {
-    const isDateUnavailable = vi.fn((date: string) => date === "2026-12-05");
+    const isDateUnavailable = vi.fn(({ date }: DateUnavailableInfo) => date === "2026-12-05");
     await render(<Harness isDateUnavailable={isDateUnavailable} autoFocus />);
     await expect.poll(focusedDay).toBe("4");
 
-    expect(isDateUnavailable).toHaveBeenCalledWith("2026-12-05");
+    expect(isDateUnavailable).toHaveBeenCalledWith({
+      date: "2026-12-05",
+      isWeekend: true,
+      dayOfWeek: 6,
+    });
     expect(day("5")).toHaveAttribute("data-unavailable");
     expect(day("5")).toHaveAttribute("aria-disabled", "true");
 
@@ -228,8 +233,22 @@ describe("Calendar", () => {
     expect(currentValue()).toBe("");
   });
 
+  test.each([
+    ["ko-KR", ["5", "6"]],
+    ["ar-AE", ["4", "5"]],
+  ])('"weekend"는 %s의 주말을 막는다', async (locale, weekend) => {
+    await render(<Harness locale={locale} isDateUnavailable="weekend" />);
+
+    const unavailable = ["3", "4", "5", "6", "7"].filter((label) =>
+      day(label).hasAttribute("data-unavailable"),
+    );
+    expect(unavailable).toEqual(weekend);
+  });
+
   test("막힌 날은 취소선으로 표시한다", async () => {
-    await render(<Harness min="2026-12-03" isDateUnavailable={(date) => date === "2026-12-10"} />);
+    await render(
+      <Harness min="2026-12-03" isDateUnavailable={({ date }) => date === "2026-12-10"} />,
+    );
 
     expect(getComputedStyle(day("2")).textDecorationLine).toBe("line-through");
     expect(getComputedStyle(day("10")).textDecorationLine).toBe("line-through");
@@ -439,7 +458,7 @@ describe("Calendar", () => {
         <Harness
           value="2020-03-12"
           onValueChange={onValueChange}
-          isDateUnavailable={(date) => date === "2020-06-12"}
+          isDateUnavailable={({ date }) => date === "2020-06-12"}
         />,
       );
 

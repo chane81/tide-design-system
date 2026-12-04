@@ -3,7 +3,13 @@
 import { toCalendarDate, type CalendarDate } from "@internationalized/date";
 import { CalendarIcon } from "@tide-design/icons";
 import { useMemo, useRef, useState, type ReactElement } from "react";
-import { mergeProps, mergeRefs, useDatePicker, type AriaDatePickerProps } from "react-aria";
+import {
+  mergeProps,
+  mergeRefs,
+  useDatePicker,
+  useLocale,
+  type AriaDatePickerProps,
+} from "react-aria";
 import { useDatePickerState, type DateValue } from "react-stately";
 
 import { inputGroupClass, inputSizeClass } from "../../_internal/constants/inputClass";
@@ -14,6 +20,7 @@ import { defaultDateFormat } from "../constants/dateFormat";
 import { calendarIconClass, groupClass } from "../constants/datePickerClass";
 import { resolveDateFormat } from "../libs/dateFormat";
 import { useOpenOnFocus } from "../hooks/useOpenOnFocus";
+import { toUnavailableMatcher } from "../libs/dateUnavailable";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
 import { Calendar } from "./Calendar";
 import { DatePickerPopover } from "./DatePickerPopover";
@@ -70,9 +77,10 @@ export function DatePickerGroup({
   const [initial] = useState(() => parseIsoDate(defaultValue));
   const minValue = useMemo(() => parseIsoDate(min), [min]);
   const maxValue = useMemo(() => parseIsoDate(max), [max]);
+  const { locale } = useLocale();
   const unavailable = useMemo(
-    () => (isDateUnavailable ? (date: DateValue) => isDateUnavailable(toIso(date)) : undefined),
-    [isDateUnavailable],
+    () => toUnavailableMatcher(isDateUnavailable, locale),
+    [isDateUnavailable, locale],
   );
   const parts = useMemo(() => resolveDateFormat(format), [format]);
 

@@ -285,7 +285,7 @@ describe("달력", () => {
         defaultValue="2026-12-04"
         min="2026-12-03"
         max="2026-12-20"
-        isDateUnavailable={(date) => date === "2026-12-05"}
+        isDateUnavailable={({ date }) => date === "2026-12-05"}
         onValueChange={onValueChange}
       />,
     );
@@ -300,6 +300,32 @@ describe("달력", () => {
     await userEvent.keyboard("{ArrowLeft}");
     await userEvent.keyboard("{ArrowLeft}");
     expect(focusedText()).toBe("3");
+  });
+
+  test('"weekend"면 주말을 고를 수 없고, 쳐서 넣으면 오류 상태가 된다', async () => {
+    const onValueChange = vi.fn();
+    // 2026-12-04는 금요일이다.
+    await render(
+      <Birthday
+        defaultValue="2026-12-04"
+        isDateUnavailable="weekend"
+        onValueChange={onValueChange}
+      />,
+    );
+    await openCalendar();
+
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard("{Enter}");
+    expect(dialog()).not.toBeNull();
+    expect(onValueChange).not.toHaveBeenCalled();
+    await closeWithEscape();
+
+    await focusSegment("일");
+    await userEvent.keyboard("{ArrowUp}");
+    await expect.poll(shown).toBe("2026-12-05");
+    await closeWithEscape();
+    await userEvent.click(page.getByTestId("after"));
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
   });
 
   test("범위 밖 날짜를 치면 오류 상태가 된다", async () => {
@@ -692,7 +718,7 @@ describe("연도·월 화면", () => {
       <Birthday
         defaultValue="2020-03-12"
         onValueChange={onValueChange}
-        isDateUnavailable={(date) => date === "2020-06-12"}
+        isDateUnavailable={({ date }) => date === "2020-06-12"}
       />,
     );
     await openCalendar();
@@ -702,6 +728,26 @@ describe("연도·월 화면", () => {
 
     await expect.poll(calendarTitle).toBe("2020년 6월");
     expect(shown()).toBe("2020-03-12");
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  test('"weekend"로 막힌 날이 되면 칸은 그대로 두고 그 달만 보인다', async () => {
+    const onValueChange = vi.fn();
+    // 2020-06-13은 토요일이다.
+    await render(
+      <Birthday
+        defaultValue="2020-03-13"
+        onValueChange={onValueChange}
+        isDateUnavailable="weekend"
+      />,
+    );
+    await openCalendar();
+
+    await userEvent.click(inDialog("3월, 월 고르기"));
+    await userEvent.click(inDialog("6월"));
+
+    await expect.poll(calendarTitle).toBe("2020년 6월");
+    expect(shown()).toBe("2020-03-13");
     expect(onValueChange).not.toHaveBeenCalled();
   });
 

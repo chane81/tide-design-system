@@ -15,6 +15,8 @@ import {
   shiftYearMonth,
   type YearMonth,
 } from "../libs/calendarPicker";
+import type { DatePickerOwnProps } from "../DatePicker";
+import { toUnavailableMatcher } from "../libs/dateUnavailable";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
 import { CalendarGrid } from "./CalendarGrid";
 import { CalendarMonthView } from "./CalendarMonthView";
@@ -33,8 +35,8 @@ export interface CalendarProps {
   min?: string;
   /** 고를 수 있는 마지막 날(ISO). */
   max?: string;
-  /** `true`를 돌려준 날은 포커스는 가지만 고를 수 없다. 인자는 ISO 문자열이다. */
-  isDateUnavailable?: (date: string) => boolean;
+  /** 고를 수 없는 날(포커스는 간다). DatePicker `isDateUnavailable`과 같다. */
+  isDateUnavailable?: DatePickerOwnProps["isDateUnavailable"];
   /** 값이 없을 때 처음 포커스할 날(ISO). 기본값은 오늘. */
   referenceDate?: string;
   /** 처음 그릴 때 날짜 칸에 포커스한다. */
@@ -66,15 +68,17 @@ export function Calendar({
   const minValue = useMemo(() => parseIsoDate(min), [min]);
   const maxValue = useMemo(() => parseIsoDate(max), [max]);
   const reference = useMemo(() => parseIsoDate(referenceDate), [referenceDate]);
+  const unavailable = useMemo(
+    () => toUnavailableMatcher(isDateUnavailable, locale),
+    [isDateUnavailable, locale],
+  );
 
   const calendarProps: AriaCalendarProps<DateValue> = {
     value: selected,
     onChange: (date) => onValueChange(toIsoDate(toCalendarDate(date))),
     minValue,
     maxValue,
-    isDateUnavailable: isDateUnavailable
-      ? (date) => isDateUnavailable(toIsoDate(toCalendarDate(date)))
-      : undefined,
+    isDateUnavailable: unavailable,
     // 값이 있으면 그 날에 포커스해야 하므로 기준일은 빈 값일 때만 넘긴다.
     defaultFocusedValue: selected ? undefined : reference,
     autoFocus,

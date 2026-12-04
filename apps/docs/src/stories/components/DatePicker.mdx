@@ -13,7 +13,6 @@ import * as DatePickerStories from "./DatePicker.stories";
 ## 사용 시점
 
 - 출발일·마감일·생년월일처럼 시각 없는 날짜 하나를 받을 때
-- 고를 수 있는 날을 범위(`min`·`max`)나 규칙(`isDateUnavailable`)으로 막아야 할 때
 
 ## 쓰지 않을 때
 
@@ -54,16 +53,45 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 
 ### 고를 수 있는 날 막기
 
-`min`·`max` 밖의 날은 달력에서 막히고 포커스도 가지 않습니다. `isDateUnavailable(date)`가 `true`를 돌려준 날은 포커스는 가지만 고를 수 없습니다. 막힌 날은 취소선으로 보입니다. 칸에 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태가 됩니다.
+`min`·`max` 밖의 날은 달력에서 막히고 포커스도 가지 않습니다. `isDateUnavailable`로 막은 날은 포커스는 가지만 고를 수 없습니다. 막힌 날은 취소선으로 보입니다.
+
+- `isDateUnavailable="weekend"`는 주말을 막습니다. 주말은 `locale`을 따릅니다. `ko-KR`은 토·일이고, 금·토가 주말인 지역(`ar-AE` 등)은 금·토입니다.
+- 함수를 주면 날마다 객체 하나 `{ date, isWeekend, dayOfWeek }`(`DateUnavailableInfo`)로 불리고 `true`를 돌려준 날이 막힙니다.
+
+| 값          | 뜻                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `date`      | 그날. ISO 문자열 `"YYYY-MM-DD"`                                                    |
+| `isWeekend` | `locale` 기준 주말이면 `true`. `"weekend"`와 같은 판정입니다                       |
+| `dayOfWeek` | 요일 숫자. `locale`·주 시작과 무관하게 0 일요일 … 6 토요일(`Date.getDay()`와 같음) |
+
+```tsx
+<DatePicker
+  isDateUnavailable={({ date, isWeekend, dayOfWeek }) =>
+    isWeekend || dayOfWeek === 3 || holidays.has(date)
+  }
+/>
+```
+
+0.26.0까지는 함수가 날짜 문자열을 받았습니다. `(date) => holidays.has(date)`는 `({ date }) => holidays.has(date)`로 바꿉니다.
+
+`date`를 `new Date(date)`로 바꾸면 날짜만 있는 ISO 문자열은 UTC 자정으로 읽혀, UTC보다 느린 시간대에서는 하루 앞 요일이 나옵니다. 요일은 `dayOfWeek`·`isWeekend`로 보세요.
+
+칸에 막힌 날이나 범위 밖 날짜를 치면 포커스가 떠날 때 오류 상태(빨간 테두리)가 됩니다. 이유를 알리는 문구는 자동으로 붙지 않으므로 Field `error`로 적어 주세요.
+
+아래 예시는 `min`·`max`로 12월 1일~24일만 열고, `isDateUnavailable="weekend"`로 그 안의 토·일(5·6·12·13·19·20일)을 막습니다.
 
 <Canvas of={DatePickerStories.Limits} />
+
+주말, 매주 수요일, 공휴일을 함께 막는 예시입니다. 함수가 받는 세 값을 모두 씁니다.
+
+<Canvas of={DatePickerStories.ClosedDays} />
 
 ### 연도·월 바로 옮기기
 
 달력 제목은 연도와 월이 각각 버튼입니다. 연도를 누르면 10년 묶음(앞뒤 해를 하나씩 흐리게 더해 3열 4줄)이 보이고, 해를 고르면 그 해의 월 화면, 달을 고르면 그 달의 날짜 화면으로 갑니다. 월을 누르면 월 화면부터 시작합니다. 고르는 동안 달력은 열려 있습니다.
 
 - 값이 있으면 고른 해·달이 바로 값에 들어갑니다. `2020-03-12`에서 6월을 고르면 `2020-06-12`, 2024년을 고르면 `2024-03-12`가 되고 `onValueChange`가 불립니다. 일은 그대로 두되 그 달에 없으면 끝날로 줄입니다(`2024-01-31`에서 2월 → `2024-02-29`).
-- 바뀐 날이 `min`·`max` 밖이면 그 경계 날로 맞춥니다. `isDateUnavailable`로 막힌 날이면 값은 그대로 두고 그 달만 보입니다.
+- 바뀐 날이 `min`·`max` 밖이면 그 경계 날로 맞춥니다. `isDateUnavailable`로 막힌 날(`"weekend"` 포함)이면 값은 그대로 두고 그 달만 보입니다.
 - 값이 없으면 보이는 달만 옮기고 값은 만들지 않습니다. 값은 날짜를 고를 때 생깁니다.
 
 - «·»는 연도 화면에서 10년, 월 화면에서 한 해를 옮깁니다. 월 화면 제목(해)을 누르면 연도 화면으로 갑니다. 연도 화면 제목은 누르는 곳이 아닙니다.
