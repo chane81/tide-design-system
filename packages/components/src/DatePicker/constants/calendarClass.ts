@@ -11,14 +11,15 @@ export const calendarGridClass = "border-collapse";
 
 export const calendarWeekdayClass = "size-9 p-0 text-center text-label-sm font-normal text-muted";
 
-export const calendarCellClass = "p-0 text-center";
+// 칸 피치는 요일 머리(36px)와 같게 두고, 날짜 버튼을 줄인 만큼 칸 사이에 4px 틈이 생긴다.
+export const calendarCellClass = "p-0.5 text-center";
 
 /**
  * 날짜 버튼. 상태는 boolean `data-*`로 받고 `not-data-*`로 서로 빼 CSS 순서에 기대지 않는다.
  * 색만으로 구분하지 않게 오늘은 굵기+점, 고른 날은 채움, 막힌 날은 취소선을 함께 쓴다.
  */
 export const calendarDayClass = [
-  "relative mx-auto flex size-9 cursor-pointer items-center justify-center rounded-md text-body-sm tabular-nums outline-none select-none transition-colors",
+  "relative mx-auto flex size-8 cursor-pointer items-center justify-center rounded-md text-body-sm tabular-nums outline-none select-none transition-colors",
   "focus-visible:focus-ring",
   "hover:not-data-selected:not-data-disabled:not-data-unavailable:bg-hover",
   "data-selected:bg-primary-solid data-selected:text-on-solid data-selected:hover:bg-primary-solid-hover",
