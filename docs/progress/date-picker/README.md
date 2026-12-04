@@ -15,7 +15,7 @@
 | [04](issues/04-focus-field-data-invalid.md)            | `focus-field` `data-invalid` 판 + group 입력 class + Field 연결 | ready-for-agent | -          |
 | [05](issues/05-date-picker-calendar.md)                | DatePicker 내부 달력(Calendar)                                  | ready-for-agent | -          |
 | [06](issues/06-date-picker.md)                         | DatePicker(세그먼트 + Popover 달력 + 폼 제출)                   | resolved        | 03, 04, 05 |
-| [07](issues/07-date-picker-docs.md)                    | DatePicker 문서(스토리·MDX)                                     | ready-for-agent | 06         |
+| [07](issues/07-date-picker-docs.md)                    | DatePicker 문서(스토리·MDX)                                     | resolved        | 06         |
 | [08](issues/08-date-range-picker.md)                   | DateRangePicker(2차)                                            | needs-triage    | 07         |
 
 ## 단계
