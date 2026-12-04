@@ -39,3 +39,10 @@ Blocked by: 07
 - 2026-12-04 사용자 지적 반영: 날짜를 고른 뒤 입력 칸을 다시 눌러도 열리지 않았다. 포커스가 이미 칸에 있어 focus 이벤트가 없었다.
   - group `onPointerDownCapture`로 닫힌 입력 칸을 누르면 연다. 포커스가 group 밖에 있으면 onFocus에 맡긴다(포커스보다 먼저 열면 FocusScope가 바깥을 복원 대상으로 기억한다).
   - 테스트 「Esc 뒤 같은 칸을 눌러도 열리지 않는다」를 「누르면 열린다」로 바꿨고, 날짜 선택 뒤 다시 누르면 열리는 검사를 더했다.
+
+### 2026-12-04 입력 중 동작·모양 (사용자 결정)
+
+- 달력은 칸 입력이 끝난 뒤에만 따라간다. `DatePicker/hooks/useSegmentEntry.ts`가 react-aria 3.53.1 `useDateSegment`의 다음 칸 이동 조건(`libs/segmentEntry.ts`)을 따라 「치는 중」을 group에 알리고, group은 치는 중이 아닐 때만 달력 값을 바꾼다. 칸을 떠나거나(blur) ↑↓·PageUp/Down·Home/End로 바꾸면 끝난 것으로 본다. `onValueChange`·폼 값은 그대로 키마다 바뀐다.
+- 포커스된 칸: `bg-primary-solid` + `text-on-solid` → `bg-primary-subtle` + 글자색 그대로. 대비 text-default 8.59(light)·11.28(dark), 자리표시 text-muted 5.39·6.80. foundation `contrastPairs`에 등록했다. forced-colors는 `Highlight`·`HighlightText` 그대로다.
+- 커서: React Aria가 `caret-color: transparent`를 주고 `selectionchange`마다 선택을 칸 앞(offset 0)으로 접는다. 실제 caret을 보이면 값 앞에 서고 끝으로 옮기면 접기와 맞선다. 그래서 `::after`로 1px 커서를 값 끝(빈 칸은 자리표시 앞)에 그리고 foundation에 `animate-caret-blink`(1s step-end)를 더했다. reduced motion이면 깜빡이지 않는다. 요청의 「caret-color가 transparent가 아님」 테스트는 「::after 커서가 보이고 깜빡임」으로 바꿨다.
+- 기존 테스트는 바뀌지 않았다. 한글 입력기 조합 테스트는 그대로 통과한다. 모바일 실기기는 확인하지 못했다.

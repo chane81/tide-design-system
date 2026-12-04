@@ -28,6 +28,8 @@
   - 이 경우 Popover는 non-modal(바깥 inert·스크롤 잠금·포커스 가두기 없음)이고 `useDialog`를 쓰지 않는다(열릴 때 dialog로 포커스를 옮기기 때문). 닫힘은 Esc(포커스는 칸에 남음), group·Popover 밖으로 나가는 포커스, 바깥 클릭.
   - 달력 버튼과 Alt+↓는 지금처럼 grid로 포커스를 옮기고 모달로 바꾼다. 이미 열려 있으면 닫지 않고 포커스만 옮긴다. react-aria 3.53.1 `buttonProps.onPress`가 토글이 아닌 `setOpen(true)`이고, APG Date Picker Dialog 예제도 버튼이 dialog로 포커스를 옮긴다.
   - Esc로 닫은 뒤, 고른 뒤 돌아오는 포커스(FocusScope 복원)로는 다시 열지 않는다. 포커스가 칸에 남아 있어도 입력 칸을 다시 누르면 연다(사용자 결정 2026-12-04). `disabled`·`readOnly`면 열지 않는다.
+  - 달력은 칸 입력이 끝났을 때만 따라간다(사용자 결정 2026-12-04). 끝남은 react-aria 3.53.1 `useDateSegment`가 다음 칸으로 넘어가는 조건(자릿수가 최댓값 자릿수에 닿거나 숫자를 더 붙이면 최댓값을 넘음)과 칸을 떠날 때다. 치는 중에는 직전 값을 보인다. 칸 값·`onValueChange`는 지금처럼 키마다 바뀐다.
+  - 포커스된 칸은 옅은 `bg-primary-subtle` + 기본 글자색이고, 깜빡이는 커서를 값 끝에 직접 그린다(사용자 결정 2026-12-04). React Aria가 선택을 칸 앞에 붙이고(Android 조합 입력 보호) `caret-color: transparent`를 주므로 실제 caret은 쓰지 않는다. 깜빡임은 foundation `animate-caret-blink`다.
   - 접근성: React Aria는 열림 상태를 달력 버튼(`aria-expanded`·`aria-haspopup="dialog"`)에만 준다. group(ARIA 1.2에서 `aria-expanded` 미지원)과 칸(`spinbutton`)에는 더하지 않는다. 스크린리더 사용자는 칸에서 그대로 치고, 달력은 버튼·Alt+↓로 들어간다.
 - **Home/End:** React Aria 기본을 따른다. **그 달의** 첫날·마지막 날이다(react-stately 3.51.0 `focusSectionStart`가 월 단위 보기에서 `startOfMonth`로 간다). APG 예제(그 주)와 다르지만 키 처리를 덮어쓰지 않는다(티켓 03).
 
