@@ -7,8 +7,15 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 import { Field } from "./Field";
+import { Checkbox } from "../Checkbox/Checkbox";
+import { CheckboxGroup } from "../CheckboxGroup/CheckboxGroup";
+import { Combobox, ComboboxItem } from "../Combobox/index";
+import { DatePicker } from "../DatePicker/DatePicker";
 import { Input } from "../Input/Input";
 import { NumberFormatInput } from "../NumberFormatInput/NumberFormatInput";
+import { Radio } from "../Radio/Radio";
+import { RadioGroup } from "../RadioGroup/RadioGroup";
+import { Select, SelectItem } from "../Select/index";
 import { Textarea } from "../Textarea/Textarea";
 import {
   useFieldGroupControl,
@@ -373,4 +380,80 @@ describe("form", () => {
     await userEvent.click(page.getByRole("button", { name: "보내기" }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("서버 HTML", () => {
+  const controls: [string, boolean, () => ReactElement][] = [
+    ["Input", false, () => <Input name="v" />],
+    ["Textarea", false, () => <Textarea name="v" />],
+    ["NumberFormatInput", false, () => <NumberFormatInput name="v" />],
+    [
+      "Select",
+      false,
+      () => (
+        <Select name="v">
+          <SelectItem value="apple">사과</SelectItem>
+        </Select>
+      ),
+    ],
+    [
+      "Combobox",
+      false,
+      () => (
+        <Combobox name="v">
+          <ComboboxItem value="apple">사과</ComboboxItem>
+        </Combobox>
+      ),
+    ],
+    [
+      "CheckboxGroup",
+      true,
+      () => (
+        <CheckboxGroup>
+          <Checkbox name="v" value="apple">
+            사과
+          </Checkbox>
+        </CheckboxGroup>
+      ),
+    ],
+    [
+      "RadioGroup",
+      true,
+      () => (
+        <RadioGroup name="v">
+          <Radio value="apple">사과</Radio>
+        </RadioGroup>
+      ),
+    ],
+    ["DatePicker", false, () => <DatePicker name="v" />],
+  ];
+
+  test.each(controls)(
+    "%s: 설명·오류·required 조합의 서버 HTML이 바뀌지 않는다",
+    (_, group, control) => {
+      const html = [
+        renderToString(
+          <Field label="값" group={group}>
+            {control()}
+          </Field>,
+        ),
+        renderToString(
+          <Field label="값" group={group} description="설명" required>
+            {control()}
+          </Field>,
+        ),
+        renderToString(
+          <Field label="값" group={group} description="설명" error="오류">
+            {control()}
+          </Field>,
+        ),
+        renderToString(
+          <Field label="값" group={group} error="오류" invalid={false}>
+            {control()}
+          </Field>,
+        ),
+      ];
+      expect(html).toMatchSnapshot();
+    },
+  );
 });
