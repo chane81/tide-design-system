@@ -18,6 +18,7 @@
 | [07](issues/07-date-picker-docs.md)                    | DatePicker 문서(스토리·MDX)                                     | resolved        | 06         |
 | [08](issues/08-date-range-picker.md)                   | DateRangePicker(2차)                                            | needs-triage    | 07         |
 | [09](issues/09-open-on-focus.md)                       | 입력 칸 포커스로 달력 열기                                      | resolved        | 07         |
+| [10](issues/10-year-month-view.md)                     | 달력 연도·월 화면                                               | resolved        | 09         |
 
 ## 단계
 
@@ -31,7 +32,7 @@
 - 날짜+시간(`granularity`), 타임존
 - 프리셋(오늘·지난 7일 등)
 - 월·연·주·분기 picker, 여러 날짜 선택
-- 연·월 빠른 이동(헤더 클릭·드롭다운), `firstDayOfWeek` prop
+- 연·월 드롭다운(제목 클릭으로 여는 연도·월 화면은 티켓 10), `firstDayOfWeek` prop
 - 지우기 버튼, 고르면 닫기 끄기
 - 공휴일 표시, 음력
 - 공개 `Calendar`(인라인 달력)·`DateField`(달력 없는 입력)

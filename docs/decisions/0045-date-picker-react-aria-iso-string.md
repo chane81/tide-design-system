@@ -6,7 +6,8 @@
 
 ## 사용자 결정 (2026-12-04)
 
-- **범위:** 1차는 단일 날짜 `DatePicker`(안에 달력 포함). 2차는 `DateRangePicker`로 티켓만 만든다. 시간, 프리셋, 월·연 picker, 공휴일, 음력은 범위 밖이다.
+- **범위:** 1차는 단일 날짜 `DatePicker`(안에 달력 포함). 2차는 `DateRangePicker`로 티켓만 만든다. 시간, 프리셋, 월·연 picker(월·연을 값으로 받는 입력), 공휴일, 음력은 범위 밖이다.
+- **달력 연도·월 화면(사용자 결정 2026-12-04, 티켓 10):** 날짜 화면 제목의 연도·월이 각각 버튼이고, 누르면 연도 화면(10년 묶음 + 앞뒤 해, 3열 4줄)·월 화면(12달, 3열 4줄)으로 바뀐다. 해를 고르면 월 화면, 달을 고르면 그 달의 날짜 화면으로 간다. 이 화면들은 보이는 달만 옮기고 값은 날짜를 고를 때만 바뀐다. 자세한 동작은 아래 「연도·월 화면」.
 - **기술 경로:** React Aria hooks(`useDatePicker`·`useDateField`·`useDateSegment`·`useCalendar`·`useCalendarGrid`·`useCalendarCell`과 각 state hook) + Tide 마크업(ADR 0004).
   - `@internationalized/date`를 catalog(`^3.12.4`)와 components `dependencies`에 더한다. react-aria가 날짜 값(`CalendarDate`, `parseDate`, `GregorianCalendar`)을 다시 내보내지 않아 직접 선언해야 import할 수 있다.
   - 달력 체계는 서기력만 쓴다. `createCalendar` 대신 `() => new GregorianCalendar()`를 넘긴다(전체 달력 import보다 약 4KB 작다).
@@ -48,7 +49,7 @@
 | 나머지 props               | 루트 group `<div>`에 펼친다. `ref`도 루트                                                                                                                                                                     | 루트가 group이고 입력 요소가 하나가 아니다(Combobox는 `<input>` 하나라 그쪽에 펼친다)                                                                                                                                                                  |
 | 입력 칸 모양               | foundation `focus-field`에 `&[data-invalid]` 오류 판을 더하고, `inputClass.ts`에 group용 class(`focus-within`·`data-invalid`·`data-disabled` 판)를 `inputBaseClass` 옆에 둔다. 크기는 `inputSizeClass` 그대로 | group 역할에는 `aria-invalid`를 쓸 수 없다. 오류 판의 주인은 `focus-field`라 foundation에서 고친다(구조 규칙 5). group class는 `inputBaseClass`와 함께 바뀌어야 하므로 같은 파일에 둔다                                                                |
 | Calendar·DateField 공개    | 둘 다 비공개. 달력은 `DatePicker/components/`에 둔다                                                                                                                                                          | 쓰는 곳이 하나다(구조 규칙 3). 인라인 달력·달력 없는 입력 수요가 생기면 승격한다. 2차에서 범위 달력과 나눠 쓰면 `_internal/`로 올린다                                                                                                                  |
-| 연·월 빠른 이동            | 1차에 넣지 않는다. 이전·다음 달 버튼, PageUp/PageDown(달), Shift+PageUp/PageDown(해)만 둔다                                                                                                                   | 먼 날짜(생년월일)는 세그먼트에 연도를 바로 친다. 월·연 hook(`useCalendarYearPicker` 등)은 export만 확인했다                                                                                                                                            |
+| 연·월 빠른 이동            | 제목의 연도·월 버튼으로 연도·월 화면을 연다(사용자 결정 2026-12-04, 티켓 10). 드롭다운은 두지 않는다                                                                                                          | 생년월일처럼 먼 날짜를 달력에서도 몇 번에 옮긴다. react-aria 3.53.1 `useCalendarYearPicker`·`useCalendarMonthPicker`는 Select용 목록(20년, 묶음 정렬 없음)만 주어 grid는 직접 만든다                                                                   |
 | 지우기 버튼                | 두지 않는다. 세그먼트에서 Backspace로 지우고, 모두 지우면 `onValueChange(null)`                                                                                                                               | Select·Combobox에도 없다. 필요하면 prop으로 더한다                                                                                                                                                                                                     |
 | 고르면 닫기                | 날짜를 고르면 닫고 포커스는 칸으로 돌아온다. prop은 두지 않는다                                                                                                                                               | 시간이 없으면 확인 단계가 필요 없다. React Aria 기본(`shouldCloseOnSelect`)과 같다                                                                                                                                                                     |
 | 달력 띄우기                | Popover만. 작은 화면에서 Dialog로 바꾸지 않고, native `<input type="date">`로도 바꾸지 않는다                                                                                                                 | 모양과 값 모델이 둘로 갈린다. Popover는 Alt+↓로 들어가면 모달(바깥 inert·스크롤 잠금), 칸 포커스로 열면 non-modal이다(`usePopoverOverlay`)                                                                                                             |
@@ -71,7 +72,18 @@
 
 - **세그먼트를 locale과 다른 순서로 그린다.** 티켓 06에서 browser 테스트로 확인했다(2026-12-04). `dd.MM.yyyy` + `en-US`에서도 ←→는 DOM 순서(일→월→년)로 움직인다. LTR에서 react-aria 3.53.1 `useDatePickerGroup`이 FocusScope의 `focusNext`·`focusPrevious`(DOM 순서)를 쓰기 때문이다. RTL locale은 화면 x좌표로 고르므로 확인하지 않았다. 각 칸의 접근 가능한 이름은 `일, 생일`처럼 locale의 칸 이름 + Field label이다. 서버 렌더와 hydration 첫 화면도 같다. 실제 스크린리더 낭독은 확인하지 않았다.
 - 한글 IME: CDP 조합 입력(`ㄱ`→`가` 확정)을 칸에 보내도 값이 바뀌지 않았다(티켓 06). 실제 입력기, iOS VoiceOver에서 세그먼트가 `textbox`로 바뀌는 경우, 실제 스크린리더는 확인하지 않았다.
-- `useCalendarYearPicker` 등 3.53.1의 새 hook은 export만 확인했다. 연·월 빠른 이동을 넣을 때 다시 조사한다.
+- 연도·월 화면의 버튼·grid 이름(「연도 고르기」「이전 10년」 등)은 `locale`과 무관하게 한국어다. React Aria에 맞는 번역 문구가 없다. `Intl.DisplayNames`의 `dateTimeField`는 한국어 「년」이라 이름으로 쓰기 어렵다.
+- 실제 스크린리더에서 화면 전환 낭독(grid 이름, 제목 `aria-live`)은 확인하지 않았다.
+
+## 연도·월 화면 (티켓 10)
+
+- **전환:** 날짜 화면 제목 연도 → 연도 화면, 월 → 월 화면. 연도 화면에서 해 → 월 화면, 월 화면에서 달 → 그 달의 날짜 화면. 해를 고른 뒤 월 화면으로 가는 것은 사용자가 참고로 준 한 디자인 시스템의 날짜 picker가 연도 → 월 → 날짜 순으로 내려가는 동작을 따랐다. 월 화면 제목(해)은 연도 화면으로 간다. 연도 화면 제목(`2020-2029`)은 누르는 곳이 아니다. 100년 단위 화면은 두지 않는다(«»와 PageUp/PageDown으로 10년씩 옮긴다).
+- **값:** 연도·월 화면은 `CalendarState.setFocusedDate`로 보이는 달만 옮긴다. 고른 해·달 칸은 값의 해·달이다. 포커스 날의 일은 유지하고, 그 달에 없으면 `CalendarDate.set`이 말일로, `min`·`max` 밖이면 `setFocusedDate`가 범위 안으로 맞춘다. 열린 채 칸에 친 값이 바뀌면 날짜 화면으로 돌아간다.
+- **막힘:** `min`·`max` 밖 해·달은 `aria-disabled`, 취소선. 묶음 밖 앞뒤 해는 흐린 글자지만 고를 수 있다. 화살표는 범위 밖으로 가지 않는다. 이전·다음 묶음이 모두 범위 밖이면 «»가 막힌다.
+- **키보드·포커스:** APG grid 패턴을 직접 따른다(`table role="grid"` > `td role="gridcell"`(`aria-selected`·`aria-disabled`) > `role="button"` 칸, roving tabindex). ←→ 한 칸(RTL이면 반대), ↑↓ 세 칸, PageUp/PageDown 묶음(10년·한 해), Home/End 묶음 처음·끝, Enter·Space 고르기. 화면이 바뀌면 포커스를 보이던 해·달 칸(값이 아닌 포커스 날 기준)으로 옮긴다. Esc는 날짜 화면으로 돌아가고(포커스는 포커스 날 칸) 이벤트를 막아 Popover가 닫히지 않는다.
+- **알림:** 화면이 바뀌면 포커스가 grid 칸으로 들어가 grid 이름(「연도, 2020-2029」)과 칸을 읽는다. 포커스가 «» 버튼에 남는 묶음 이동은 제목의 `aria-live="polite"`가 알린다. React Aria `announce`는 공개 export가 아니어서 쓰지 않았다. 달을 골라 날짜 화면으로 돌아가면 포커스가 날짜 칸으로 가 그 날짜 이름을 읽는다.
+- **칸 포커스로 열린 상태(non-modal):** 마우스로 제목·칸을 누르면 포커스가 Popover 안으로 옮겨 간다. 그 뒤 날짜를 고르면 포커스는 칸으로 돌아오고, 바깥을 누르면 닫힌다. 퇴장 전환이 없는 환경(reduced motion)에서는 Popover가 닫는 commit에서 빠져 「Popover 안에서 닫혔다」를 알 수 없어 돌아온 포커스로 다시 열리던 문제가 있었다. `useOpenOnFocus`가 `focusin`으로 Popover 안 포커스를 따로 기억해 고쳤다.
+- **모양:** 날짜 화면과 같은 폭(요일 칸 7개 = 252px)을 3열로 나눈다. 칸 높이 48px, 칸 사이 4px. 고름·hover·포커스·막힘·forced-colors class는 날짜 칸과 같은 조각을 쓴다. «»는 `ChevronsLeftIcon`·`ChevronsRightIcon`이다.
 
 ## Consequences
 
