@@ -1,6 +1,6 @@
 # 04. `focus-field` `data-invalid` 판, group 입력 class, Field의 group 입력 자동 연결
 
-Status: ready-for-agent
+Status: claimed
 Type: task
 Blocked by: 03
 

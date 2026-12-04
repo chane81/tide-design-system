@@ -462,6 +462,14 @@ describe("tailwind.css radius·Elevation·포커스 표시", () => {
       /&\[aria-invalid="true"\]\s*\{\s*border-color: var\(--tide-border-danger\);\s*--tw-ring-color: var\(--tide-border-danger-subtle\);/,
     );
   });
+
+  it("aria-invalid를 쓸 수 없는 group 입력은 data-invalid로 같은 오류 모양을 고른다", () => {
+    const field = /\.focus\\:focus-field:focus\s*\{([\s\S]*?)\n {2}\}/.exec(css)?.[1] ?? "";
+    expect(field).toMatch(
+      /&\[data-invalid\]\s*\{\s*border-color: var\(--tide-border-danger\);\s*--tw-ring-color: var\(--tide-border-danger-subtle\);/,
+    );
+    expect(field).toContain('&[aria-invalid="true"]');
+  });
 });
 
 // spec 「`@tide-design/foundation`」 motion·z-index. 기대 목록은 spec을 그대로 적는다.

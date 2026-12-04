@@ -235,6 +235,11 @@ const tailwindCss = [
   "    border-color: var(--tide-border-danger);",
   "    @apply ring-(--tide-border-danger-subtle);",
   "  }",
+  // group 역할은 aria-invalid를 쓸 수 없어 세그먼트 입력은 data-invalid로 고른다.
+  "  &[data-invalid] {",
+  "    border-color: var(--tide-border-danger);",
+  "    @apply ring-(--tide-border-danger-subtle);",
+  "  }",
   "}",
   "",
   // 한글은 어절 단위로 줄을 바꾸고 긴 영문·URL은 끊는다. 선택자는 Tailwind preflight와 같다.
