@@ -1,6 +1,6 @@
 # 04. `focus-field` `data-invalid` 판, group 입력 class, Field의 group 입력 자동 연결
 
-Status: claimed
+Status: resolved
 Type: task
 Blocked by: 03
 
@@ -35,3 +35,15 @@ DatePicker는 Field 안에서 `group`을 주지 않아도 label이 연결되어�
 - changeset 필요: foundation(`focus-field` 동작 추가). bump 단계는 기존 changeset 관례를 따른다. components도 필요(Field 동작 추가)
 
 ## Comments
+
+### 2026-12-04 구현
+
+- **foundation:** `@utility focus-field`에 `&[data-invalid]` 판을 더했다(색은 `aria-invalid` 판과 같다). `test/tailwind.test.ts`에 생성 CSS 검사를 더했다.
+- **group class:** `inputClass.ts`에 `inputGroupClass`. `inputBaseClass`와 같은 테두리·바탕·글자·둥글기에 `flex items-center`를 더했고, 상태는 `data-invalid:`·`data-disabled:`다. placeholder 판은 없다(세그먼트 자리표시 색은 06에서 정한다).
+- **버튼 포커스 겹침:** halo를 `has-[:focus:not(button)]:focus-field`로 건다. 버튼이 아닌 안쪽 요소(세그먼트)에 포커스가 있을 때만 group halo가 보이고, 달력 버튼에 포커스가 가면 group halo는 꺼지고 버튼 자체 `focus-ring`만 보인다. 세그먼트 role(`spinbutton`, iOS의 `textbox`)에 기대지 않으려고 `button` 제외로 골랐다. 그래서 group 안 포커스 가능한 요소는 세그먼트와 `<button>`뿐이어야 한다. `inputClass.test.tsx`(browser)로 평소 모양이 `inputBaseClass`와 같은지, 오류·disabled·버튼 포커스를 확인했다.
+- **Field 자동 연결:** `_internal/hooks/useFieldGroupControl.ts`(`"use client"`)가 `useLayoutEffect`로 Field context의 `registerGroupInput`을 부른다. 등록 상태는 새 client Component `Field/components/FieldLabelledControl.tsx`가 갖고 label과 context provider를 함께 그린다. Field는 서버 컴포넌트로 남는다. hook은 `id`·`aria-labelledby`·`aria-describedby`와 `invalid`·`disabled`·`required` boolean을 돌려준다(group에는 `aria-invalid`를 붙이지 않고 입력이 `data-*`나 세그먼트로 옮긴다).
+- **첫 렌더:** 서버 HTML과 hydration 첫 렌더는 `<label for>`로 같다. hydration 커밋 직후 layout effect에서 `<span id>`로 바뀌어 칠하기 전에 반영된다. JS가 오기 전에는 `<label for>`가 group을 가리키지만 효과가 없을 뿐 깨지지 않는다. `renderToString` + `hydrateRoot` 테스트로 recoverable error가 없는 것을 확인했다(react 19.3.1. 서버에서 `useLayoutEffect` 경고가 없는 것은 설치된 react-dom 번들로 확인).
+- 기존 연결 회귀: Input·Textarea·NumberFormatInput `<label for>` 테스트를 Field 테스트에 더했다. Select·Combobox(`label.htmlFor`), CheckboxGroup·RadioGroup(`Field group`) 기존 테스트는 그대로 통과한다.
+- 검사를 위해 components `vitest.config.ts` 사전 번들에 `react-dom/server`를 더했다.
+- 검증: `pnpm turbo run typecheck test build smoke --affected`(13 task, docs 스토리 테스트 포함), `pnpm lint`, `pnpm format:check` 통과.
+- 확인하지 못한 것: 실제 스크린리더, span이 된 label을 눌렀을 때 첫 세그먼트로 포커스를 옮기는 동작(지금은 아무 일도 없다. 06에서 정한다), RSC 경계에서의 hydration은 smoke `next build`만 거쳤고 브라우저로 열어 보지는 않았다.
