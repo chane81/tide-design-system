@@ -46,3 +46,5 @@ Blocked by: 07
 - 포커스된 칸: `bg-primary-solid` + `text-on-solid` → `bg-primary-subtle` + 글자색 그대로. 대비 text-default 8.59(light)·11.28(dark), 자리표시 text-muted 5.39·6.80. foundation `contrastPairs`에 등록했다. forced-colors는 `Highlight`·`HighlightText` 그대로다.
 - 커서: React Aria가 `caret-color: transparent`를 주고 `selectionchange`마다 선택을 칸 앞(offset 0)으로 접는다. 실제 caret을 보이면 값 앞에 서고 끝으로 옮기면 접기와 맞선다. 그래서 `::after`로 1px 커서를 값 끝(빈 칸은 자리표시 앞)에 그리고 foundation에 `animate-caret-blink`(1s step-end)를 더했다. reduced motion이면 깜빡이지 않는다. 요청의 「caret-color가 transparent가 아님」 테스트는 「::after 커서가 보이고 깜빡임」으로 바꿨다.
 - 기존 테스트는 바뀌지 않았다. 한글 입력기 조합 테스트는 그대로 통과한다. 모바일 실기기는 확인하지 못했다.
+- 2026-12-04 사용자 결정: 치는 중인 칸은 친 숫자 그대로(`2`) 보이고, 칸 입력이 끝나거나 칸을 떠나면 0을 채운다(`02`). `useSegmentEntry`가 치는 중인 숫자를 state로 돌려준다.
+  - 월 칸 `2`처럼 더 붙일 수 없는 숫자는 React Aria대로 바로 끝나 다음 칸으로 간다. Backspace로 한 글자씩 지우기, `00`에서 밀어 넣기는 검토했지만 지금 동작을 유지하기로 했다(사용자 결정).
