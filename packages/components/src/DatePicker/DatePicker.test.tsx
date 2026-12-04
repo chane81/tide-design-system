@@ -756,6 +756,60 @@ describe("Field", () => {
   });
 });
 
+describe("포커스된 칸 모양", () => {
+  const forcedColors = (): boolean => matchMedia("(forced-colors: active)").matches;
+
+  /** CSS 값 하나를 실제로 계산한 결과. Token 변수를 계산값과 비교할 때 쓴다. */
+  function resolve(property: "backgroundColor" | "color", value: string, theme: string): string {
+    const probe = document.createElement("div");
+    probe.dataset["theme"] = theme;
+    probe.style.forcedColorAdjust = "none";
+    probe.style[property] = value;
+    document.body.append(probe);
+    const resolved = getComputedStyle(probe)[property];
+    probe.remove();
+
+    return resolved;
+  }
+
+  test.each(["light", "dark"])("%s: 옅은 primary 바탕에 기본 글자색을 쓴다", async (theme) => {
+    await render(
+      <div data-theme={theme}>
+        <DatePicker data-testid="group" aria-label="생일" defaultValue="2026-12-04" />
+      </div>,
+    );
+    await focusSegment("일");
+    if (forcedColors()) return;
+
+    const style = getComputedStyle(segment("일"));
+    expect(style.backgroundColor).toBe(
+      resolve("backgroundColor", "var(--tide-bg-primary-subtle)", theme),
+    );
+    expect(style.color).toBe(resolve("color", "var(--tide-text-default)", theme));
+  });
+
+  test("값 끝에 깜빡이는 커서를 그린다. 비었으면 자리표시 앞에 둔다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+
+    const caret = getComputedStyle(segment("일"), "::after");
+    expect(caret.content).toBe('""');
+    expect(caret.width).toBe("1px");
+    expect(caret.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      expect(caret.animationName).toBe("caret-blink");
+    }
+    expect(caret.order).toBe("0");
+    // 포커스가 없는 칸에는 그리지 않는다.
+    expect(getComputedStyle(segment("월"), "::after").content).toBe("none");
+
+    await userEvent.keyboard("{Backspace}");
+    await expect.poll(() => segment("일").hasAttribute("data-placeholder")).toBe(true);
+    expect(document.activeElement).toBe(segment("일"));
+    expect(getComputedStyle(segment("일"), "::after").order).toBe("-9999");
+  });
+});
+
 describe("한글 IME", () => {
   test("칸에 조합 입력을 보내도 값이 깨지지 않는다", async () => {
     const onValueChange = vi.fn();

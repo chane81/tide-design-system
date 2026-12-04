@@ -5,7 +5,7 @@ import { mergeProps, useDateSegment } from "react-aria";
 import type { DateFieldState, DateSegment as DateSegmentValue } from "react-stately";
 
 import { cn } from "../../_internal/libs/cn";
-import { segmentClass, yearSegmentClass } from "../constants/datePickerClass";
+import { segmentCaretClass, segmentClass, yearSegmentClass } from "../constants/datePickerClass";
 import { useSegmentEntry } from "../hooks/useSegmentEntry";
 
 export interface DateSegmentProps {
@@ -38,7 +38,7 @@ export function DateSegment({
       aria-invalid={invalid || segmentProps["aria-invalid"] === "true" ? "true" : undefined}
       ref={ref}
       data-segment=""
-      className={cn(segmentClass, segment.type === "year" && yearSegmentClass)}
+      className={cn(segmentClass, segmentCaretClass, segment.type === "year" && yearSegmentClass)}
     >
       {segment.isPlaceholder ? placeholder : segment.text}
     </div>

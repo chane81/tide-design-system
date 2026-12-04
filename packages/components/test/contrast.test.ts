@@ -743,3 +743,10 @@ describe("Checkbox 오류 채움 대비 쌍", () => {
     }
   });
 });
+
+describe("DatePicker 대비 쌍", () => {
+  it("포커스된 칸: text-default·text-muted × bg-primary-subtle이 4.5:1로 등록되어 있다", () => {
+    expect(registered("text-default", "bg-primary-subtle", 4.5)).toBe(true);
+    expect(registered("text-muted", "bg-primary-subtle", 4.5)).toBe(true);
+  });
+});
