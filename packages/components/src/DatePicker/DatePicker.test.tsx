@@ -285,7 +285,7 @@ describe("달력", () => {
         defaultValue="2026-12-04"
         min="2026-12-03"
         max="2026-12-20"
-        isDateUnavailable={(date) => date === "2026-12-05"}
+        isDateUnavailable={({ date }) => date === "2026-12-05"}
         onValueChange={onValueChange}
       />,
     );
@@ -718,7 +718,7 @@ describe("연도·월 화면", () => {
       <Birthday
         defaultValue="2020-03-12"
         onValueChange={onValueChange}
-        isDateUnavailable={(date) => date === "2020-06-12"}
+        isDateUnavailable={({ date }) => date === "2020-06-12"}
       />,
     );
     await openCalendar();

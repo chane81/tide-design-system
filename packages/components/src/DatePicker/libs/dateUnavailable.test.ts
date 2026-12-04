@@ -22,11 +22,12 @@ describe("toUnavailableMatcher", () => {
     expect(blocked(toUnavailableMatcher("weekend", "ar-AE"))).toEqual(["2026-12-04", "2026-12-05"]);
   });
 
-  test("함수는 ISO 문자열과 locale 기준 isWeekend를 받는다", () => {
+  test("함수는 ISO 날짜와 locale 기준 isWeekend를 담은 객체 하나를 받는다", () => {
     const isDateUnavailable = vi.fn(() => false);
     toUnavailableMatcher(isDateUnavailable, "ar-AE")?.(parseDate("2026-12-04"));
 
-    expect(isDateUnavailable).toHaveBeenCalledWith("2026-12-04", {
+    expect(isDateUnavailable).toHaveBeenCalledWith({
+      date: "2026-12-04",
       isWeekend: true,
       dayOfWeek: 5,
     });
@@ -36,7 +37,7 @@ describe("toUnavailableMatcher", () => {
     "dayOfWeek는 %s에서도 0 일요일 … 6 토요일이다",
     (locale) => {
       const days: number[] = [];
-      const matcher = toUnavailableMatcher((_, { dayOfWeek }) => {
+      const matcher = toUnavailableMatcher(({ dayOfWeek }) => {
         days.push(dayOfWeek);
 
         return false;
@@ -47,8 +48,8 @@ describe("toUnavailableMatcher", () => {
     },
   );
 
-  test("인자 하나만 받는 함수도 그대로 쓴다", () => {
-    const matcher = toUnavailableMatcher((date: string) => date === "2026-12-07", "ko-KR");
+  test("date로 고른 날만 막는다", () => {
+    const matcher = toUnavailableMatcher(({ date }) => date === "2026-12-07", "ko-KR");
 
     expect(blocked(matcher)).toEqual(["2026-12-07"]);
   });
