@@ -47,7 +47,7 @@ export interface DatePickerProps
     Omit<ComponentProps<"div">, keyof DatePickerOwnProps | "onChange" | "children"> {}
 
 /**
- * 날짜 하나를 고르는 입력. 연·월·일 칸에 치거나 달력 버튼으로 연 Popover 달력에서 고른다.
+ * 날짜 하나를 고르는 입력. 연·월·일 칸에 치거나, 칸에 포커스하면 함께 열리는 Popover 달력에서 고른다.
  * 값은 ISO `"YYYY-MM-DD"` 문자열이다. Field 안에 두면 label·설명·오류가 연결된다(`group` 불필요).
  * Tide props: `value`, `defaultValue`, `onValueChange`, `onOpenChange`, `name`, `form`, `size`, `invalid`, `disabled`, `readOnly`, `required`, `min`, `max`, `isDateUnavailable`, `locale`, `format` ({@link DatePickerOwnProps}). 나머지는 루트 group `<div>` 속성.
  */

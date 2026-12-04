@@ -58,6 +58,15 @@ async function expectClosed(): Promise<void> {
   await expect.poll(dialog).toBeNull();
 }
 
+/** 칸 포커스로 열린 달력을 닫는다. 열린 달력이 아래 버튼을 덮는다. */
+async function closeWithEscape(): Promise<void> {
+  await userEvent.keyboard("{Escape}");
+  await expectClosed();
+}
+
+/** 다시 열리는 일이 없는지 볼 시간. 포커스 복원은 퇴장 전환 뒤 rAF에 일어난다. */
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400));
+
 describe("세그먼트 입력", () => {
   test("숫자를 치면 칸이 찰 때마다 다음 칸으로 가고, 세 칸이 다 차면 ISO 값으로 한 번 부른다", async () => {
     const onValueChange = vi.fn();
@@ -280,10 +289,163 @@ describe("달력", () => {
     await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{ArrowDown}");
     await expect.poll(shown).toBe("2026-12-02");
+    await closeWithEscape();
     // native 검증은 포커스가 입력 칸을 떠날 때 오류를 보인다.
     await userEvent.click(page.getByTestId("after"));
     await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
     expect(segment("일")).toHaveAttribute("aria-invalid", "true");
+  });
+});
+
+describe("칸 포커스로 열기", () => {
+  test("칸을 누르면 달력이 열리고 포커스는 칸에 남는다", async () => {
+    const onOpenChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onOpenChange={onOpenChange} />);
+    await focusSegment("월");
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    expect(document.activeElement).toBe(segment("월"));
+    expect(dialog()?.querySelector("h2")?.textContent).toBe("2026년 12월");
+    expect(calendarButton()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("Tab으로 들어와도 열린다", async () => {
+    await render(<Birthday />);
+    await userEvent.tab();
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("년"));
+  });
+
+  test("열린 채 숫자를 치면 값이 들어가고 달력이 그 달로 간다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday onValueChange={onValueChange} />);
+    await userEvent.tab();
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.keyboard("2027");
+    await expect.poll(() => document.activeElement).toBe(segment("월"));
+    await userEvent.keyboard("03");
+    await expect.poll(() => document.activeElement).toBe(segment("일"));
+    await userEvent.keyboard("15");
+
+    await expect.poll(shown).toBe("2027-03-15");
+    expect(onValueChange).toHaveBeenLastCalledWith("2027-03-15");
+    await expect.poll(() => dialog()?.querySelector("h2")?.textContent).toBe("2027년 3월");
+    expect(dialog()?.querySelector('[aria-selected="true"]')?.textContent).toBe("15");
+    expect(document.activeElement).toBe(segment("일"));
+  });
+
+  test("Esc로 닫으면 포커스는 칸에 남고, 같은 칸을 다시 눌러도 열리지 않는다", async () => {
+    const onOpenChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onOpenChange={onOpenChange} />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+
+    await closeWithEscape();
+    expect(document.activeElement).toBe(segment("일"));
+    await userEvent.click(segment("일"));
+    await userEvent.click(segment("월"));
+    await settle();
+
+    expect(dialog()).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  test("달력에서 날짜를 누르면 값이 들어가고 닫히며, 칸으로 돌아온 포커스로는 다시 열리지 않는다", async () => {
+    const onValueChange = vi.fn();
+    await render(<Birthday defaultValue="2026-12-04" onValueChange={onValueChange} />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+    const day = [
+      ...(dialog()?.querySelectorAll<HTMLElement>('[role="gridcell"] > div') ?? []),
+    ].find((element) => !element.hidden && element.textContent === "10");
+
+    await userEvent.click(day as HTMLElement);
+
+    await expectClosed();
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("2026-12-10");
+    await expect.poll(() => document.activeElement).toBe(segment("일"));
+    await settle();
+    expect(dialog()).toBeNull();
+  });
+
+  test("Tab으로 group을 떠나면 닫힌다. 달력 버튼까지는 열려 있다", async () => {
+    await render(<Birthday />);
+    await userEvent.tab();
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(calendarButton());
+    expect(dialog()).not.toBeNull();
+    await userEvent.tab();
+
+    await expectClosed();
+    expect(document.activeElement).toBe(page.getByTestId("after").element());
+  });
+
+  test("바깥을 누르면 닫힌다", async () => {
+    await render(
+      <div>
+        <p data-testid="outside">바깥</p>
+        <Birthday />
+      </div>,
+    );
+    await focusSegment("년");
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.click(page.getByTestId("outside"));
+
+    await expectClosed();
+  });
+
+  test("readOnly·disabled면 열지 않는다", async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = await render(
+      <Birthday defaultValue="2026-12-04" readOnly onOpenChange={onOpenChange} />,
+    );
+    await focusSegment("일");
+    await settle();
+    expect(dialog()).toBeNull();
+
+    await rerender(<Birthday defaultValue="2026-12-04" disabled onOpenChange={onOpenChange} />);
+    await userEvent.click(segment("일"), { force: true });
+    await settle();
+    expect(dialog()).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test("열린 채 Alt+↓를 누르면 값은 그대로 두고 grid로 포커스가 간다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+
+    await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
+    expect(focusedText()).toBe("4");
+    expect(shown()).toBe("2026-12-04");
+  });
+
+  test("열린 채 달력 버튼을 누르면 grid로 포커스가 가고, Esc로 닫으면 칸으로 돌아와 다시 열리지 않는다", async () => {
+    await render(<Birthday defaultValue="2026-12-04" />);
+    await focusSegment("일");
+    await expect.poll(dialog).not.toBeNull();
+    const opened = dialog();
+
+    await userEvent.click(calendarButton());
+
+    await expect.poll(() => dialog()?.contains(document.activeElement)).toBe(true);
+    expect(dialog()).toBe(opened);
+    expect(focusedText()).toBe("4");
+    await userEvent.keyboard("{Escape}");
+    await expectClosed();
+    await expect.poll(() => document.activeElement).toBe(segment("일"));
+    await settle();
+    expect(dialog()).toBeNull();
   });
 });
 
@@ -383,6 +545,7 @@ describe("폼", () => {
     await focusSegment("일");
     await userEvent.keyboard("{ArrowUp}");
     await expect.poll(shown).toBe("05.12.2026");
+    await closeWithEscape();
     await userEvent.click(page.getByRole("button", { name: "보내기" }));
     expect(onSubmit).toHaveBeenLastCalledWith({ birthday: "2026-12-05" });
 

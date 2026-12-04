@@ -2,7 +2,7 @@
 
 import { GregorianCalendar, toCalendarDate } from "@internationalized/date";
 import { ChevronLeftIcon, ChevronRightIcon } from "@tide-design/icons";
-import { useMemo, useRef, type ReactElement } from "react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 import { useButton, useCalendar, useLocale, type AriaCalendarProps } from "react-aria";
 import { useCalendarState, type DateValue } from "react-stately";
 
@@ -60,6 +60,12 @@ export function Calendar({
     autoFocus,
   };
   const state = useCalendarState({ ...calendarProps, locale, createCalendar });
+  // 열린 채 칸에 친 값이 바뀌면 그 달을 보인다. React Aria는 값이 바뀌어도 포커스 날을 옮기지 않는다.
+  const [shownValue, setShownValue] = useState(selected);
+  if (selected !== shownValue) {
+    setShownValue(selected);
+    if (selected) state.setFocusedDate(selected);
+  }
   const {
     calendarProps: rootProps,
     prevButtonProps,

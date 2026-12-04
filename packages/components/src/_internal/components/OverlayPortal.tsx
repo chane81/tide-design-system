@@ -11,6 +11,8 @@ export interface OverlayPortalProps {
   readonly isExiting: boolean;
   /** `false`면 FocusScope로 감싸지 않는다. 포커스를 받지 않는 Tooltip이 쓴다. 기본값 `true`. */
   readonly focusManagement?: boolean;
+  /** 포커스를 오버레이 안에 가둔다. 역할 hook(useDialog 등) 없이 가둘 때 쓴다. 기본값 `false`. */
+  readonly containFocus?: boolean;
   readonly children: ReactNode;
 }
 
@@ -21,10 +23,15 @@ export interface OverlayPortalProps {
 export function OverlayPortal({
   isExiting,
   focusManagement = true,
+  containFocus = false,
   children,
 }: OverlayPortalProps): ReactElement | null {
   return (
-    <Overlay isExiting={isExiting} disableFocusManagement={!focusManagement}>
+    <Overlay
+      isExiting={isExiting}
+      disableFocusManagement={!focusManagement}
+      shouldContainFocus={containFocus}
+    >
       {children}
     </Overlay>
   );

@@ -20,6 +20,7 @@ import type { DatePickerProps } from "../DatePicker";
 import { defaultDateFormat } from "../constants/dateFormat";
 import { calendarButtonClass, calendarButtonSize, groupClass } from "../constants/datePickerClass";
 import { resolveDateFormat } from "../libs/dateFormat";
+import { useOpenOnFocus } from "../hooks/useOpenOnFocus";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
 import { Calendar } from "./Calendar";
 import { DatePickerPopover } from "./DatePickerPopover";
@@ -105,14 +106,23 @@ export function DatePickerGroup({
   };
   const state = useDatePickerState(pickerProps);
   const aria = useDatePicker(pickerProps, state, groupRef);
-  const { buttonProps } = useButton(aria.buttonProps, buttonRef);
+  const openOnFocus = useOpenOnFocus({
+    state,
+    groupRef,
+    popoverRef,
+    enabled: !control.disabled && !readOnly,
+  });
+  const { buttonProps } = useButton(
+    { ...aria.buttonProps, onPress: openOnFocus.openCalendar },
+    buttonRef,
+  );
   const mergedRef = useMemo(() => mergeRefs(ref, groupRef), [ref, groupRef]);
   const showInvalid = control.invalid || aria.isInvalid;
 
   return (
     <>
       <div
-        {...mergeProps(props, aria.groupProps)}
+        {...mergeProps(props, aria.groupProps, openOnFocus.groupProps)}
         ref={mergedRef}
         data-invalid={showInvalid ? "" : undefined}
         data-disabled={control.disabled ? "" : undefined}
@@ -137,6 +147,7 @@ export function DatePickerGroup({
         groupRef={groupRef}
         popoverRef={popoverRef}
         dialogProps={aria.dialogProps}
+        fieldMode={openOnFocus.fieldMode}
       >
         <Calendar
           value={state.value ? toIso(state.value) : null}
@@ -147,7 +158,6 @@ export function DatePickerGroup({
           min={min}
           max={max}
           isDateUnavailable={isDateUnavailable}
-          autoFocus
         />
       </DatePickerPopover>
     </>

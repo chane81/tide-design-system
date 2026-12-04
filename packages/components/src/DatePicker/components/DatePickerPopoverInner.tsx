@@ -1,31 +1,57 @@
 "use client";
-import type { ReactElement } from "react";
-import { DismissButton, mergeProps, useDialog } from "react-aria";
+import { useEffect, type ReactElement } from "react";
+import { DismissButton, useInteractOutside } from "react-aria";
 
 import { useOverlayTheme } from "../../_internal/hooks/useOverlayTheme";
 import { usePopoverOverlay } from "../../_internal/hooks/usePopoverOverlay";
 import { popoverClass } from "../constants/datePickerClass";
 import type { DatePickerPopoverProps } from "./DatePickerPopover";
 
-/** DOM에 있는 동안만 portal 안에서 렌더한다. 역할 hook(useDialog)은 portal 안쪽에서 부른다(ADR 0018). */
+/** DOM에 있는 동안만 portal 안에서 렌더한다. 칸 포커스로 열렸으면(`fieldMode`) 포커스를 칸에 둔다. */
 export function DatePickerPopoverInner({
   state,
   groupRef,
   popoverRef,
-  dialogProps: ariaDialogProps,
+  dialogProps,
+  fieldMode,
   children,
 }: DatePickerPopoverProps): ReactElement {
   useOverlayTheme(groupRef, popoverRef);
+  const isInGroup = (element: Element): boolean => groupRef.current?.contains(element) === true;
   const { overlayProps } = usePopoverOverlay(
-    { triggerRef: groupRef, popoverRef, placement: "bottom start", offset: 4 },
+    {
+      triggerRef: groupRef,
+      popoverRef,
+      placement: "bottom start",
+      offset: 4,
+      nonModal: fieldMode,
+      shouldCloseOnInteractOutside: fieldMode ? (element) => !isInGroup(element) : undefined,
+    },
     state,
   );
-  const { dialogProps } = useDialog(ariaDialogProps, popoverRef);
+  // non-modal이면 React Aria가 바깥 클릭으로 닫지 않는다. 칸·버튼이 있는 group은 바깥으로 보지 않는다.
+  useInteractOutside({
+    ref: popoverRef,
+    isDisabled: !fieldMode || !state.isOpen,
+    onInteractOutside: (event) => {
+      if (!(event.target instanceof Element && isInGroup(event.target))) state.close();
+    },
+  });
+
+  // useDialog는 열릴 때 dialog로 포커스를 옮기므로 쓰지 않고, 달력 버튼으로 열 때만 grid로 옮긴다.
+  useEffect(() => {
+    const popover = popoverRef.current;
+    if (fieldMode || !state.isOpen || !popover || popover.contains(document.activeElement)) return;
+    popover.querySelector<HTMLElement>('[role="gridcell"] [tabindex="0"]')?.focus();
+  }, [fieldMode, state.isOpen, popoverRef]);
 
   return (
     <div
-      {...mergeProps(overlayProps, dialogProps)}
-      id={ariaDialogProps.id}
+      {...overlayProps}
+      id={dialogProps.id}
+      role="dialog"
+      tabIndex={-1}
+      aria-labelledby={dialogProps["aria-labelledby"]}
       ref={popoverRef}
       data-open={state.isOpen ? "" : undefined}
       className={popoverClass}

@@ -14,17 +14,19 @@ export interface DatePickerPopoverProps {
   readonly popoverRef: RefObject<HTMLDivElement | null>;
   /** `useDatePicker`의 `dialogProps` */
   readonly dialogProps: AriaDialogProps;
+  /** 칸 포커스로 열려 포커스가 칸에 있으면 `true`. non-modal로 두고 포커스를 옮기지 않는다. */
+  readonly fieldMode: boolean;
   /** 달력 */
   readonly children: ReactNode;
 }
 
-// 달력 칸에 포커스가 들어가므로 FocusScope(restoreFocus)로 감싸 닫히면 달력 버튼으로 포커스를 돌린다.
+// FocusScope(restoreFocus)는 열 때 포커스가 있던 곳(달력 버튼 또는 칸)으로 닫힌 뒤 포커스를 돌린다.
 export function DatePickerPopover(props: DatePickerPopoverProps): ReactElement | null {
   const present = useOverlayPresence(props.state.isOpen, props.popoverRef);
   if (!present) return null;
 
   return (
-    <OverlayPortal isExiting={!props.state.isOpen}>
+    <OverlayPortal isExiting={!props.state.isOpen} containFocus={!props.fieldMode}>
       <DatePickerPopoverInner {...props} />
     </OverlayPortal>
   );
