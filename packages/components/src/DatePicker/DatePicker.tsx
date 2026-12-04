@@ -39,11 +39,11 @@ export interface DatePickerOwnProps {
   readOnly?: boolean;
   /** 필수. 비운 채 제출하면 막고 첫 칸으로 포커스를 옮긴다(브라우저 말풍선 없음, 메시지는 Field `error`). */
   required?: boolean;
-  /** 고를 수 있는 첫날(ISO). 밖의 날은 달력에서 막히고 입력하면 오류 상태가 된다. */
+  /** 고를 수 있는 첫날(ISO). 밖의 날은 달력에서 막히고 입력하면 오류 상태가 된다(Field 안이면 기본 오류 문구). */
   min?: string;
   /** 고를 수 있는 마지막 날(ISO). */
   max?: string;
-  /** 고를 수 없는 날(포커스는 간다). `"weekend"`는 `locale`의 주말을 막는다. 함수는 {@link DateUnavailableInfo} 객체 하나를 받는다. */
+  /** 고를 수 없는 날(포커스는 간다). 입력하면 오류 상태(Field 안이면 기본 오류 문구). `"weekend"`는 `locale`의 주말을 막는다. 함수는 {@link DateUnavailableInfo} 객체 하나를 받는다. */
   isDateUnavailable?: "weekend" | ((info: DateUnavailableInfo) => boolean);
   /** 달력 제목·요일·주 시작과 스크린리더 문구의 언어. 기본값 `"ko-KR"`. 입력 칸 순서는 `format`이 정한다. */
   locale?: string;

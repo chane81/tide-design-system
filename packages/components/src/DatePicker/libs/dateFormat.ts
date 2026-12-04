@@ -1,3 +1,5 @@
+import type { CalendarDate } from "@internationalized/date";
+
 import { defaultDateFormat } from "../constants/dateFormat";
 import { warnOnce } from "./warnOnce";
 
@@ -51,4 +53,15 @@ export function resolveDateFormat(format: string): DateFormatPart[] {
   );
 
   return parseDateFormat(defaultDateFormat) ?? [];
+}
+
+/** 날짜를 `format` 조각 순서대로 적는다. 연은 네 자리, 월·일은 두 자리로 채운다(칸 표시와 같다). */
+export function formatDate(date: CalendarDate, parts: readonly DateFormatPart[]): string {
+  const fields = {
+    year: String(date.year).padStart(4, "0"),
+    month: String(date.month).padStart(2, "0"),
+    day: String(date.day).padStart(2, "0"),
+  };
+
+  return parts.map((part) => (part.type === "literal" ? part.text : fields[part.type])).join("");
 }

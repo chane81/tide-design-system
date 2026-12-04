@@ -1,20 +1,22 @@
 // "use client"를 두지 않는다. 서버 컴포넌트도 useId를 쓰고 client Component에 props를 넘길 수 있다(React 19).
 
-import { CircleExclamationPointIcon } from "@tide-design/icons";
 import { useId, type ComponentProps, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "../_internal/libs/cn";
+import { FieldDefaultError } from "./components/FieldDefaultError";
+import { FieldErrorMessage } from "./components/FieldErrorMessage";
 import {
   FieldLabelledControl,
   type FieldLabelledControlProps,
 } from "./components/FieldLabelledControl";
+import { FieldRoot } from "./components/FieldRoot";
 
 export interface FieldOwnProps {
   /** 입력창의 이름이 되는 label. 화면에 보인다. */
   label: ReactNode;
   /** 입력창 아래에 보이는 설명. 입력창의 `aria-describedby`로 연결된다. */
   description?: ReactNode;
-  /** 오류 메시지. 오류 상태일 때만 보이고 입력창의 `aria-describedby`로 연결된다. */
+  /** 오류 메시지. 오류 상태일 때만 보이고 입력창의 `aria-describedby`로 연결된다. 없으면 안쪽 입력의 기본 문구(DatePicker 등)를 보인다. */
   error?: ReactNode;
   /** 오류 상태. 기본값은 `error`가 있으면 `true`. `false`를 주면 `error`가 있어도 숨긴다. */
   invalid?: boolean;
@@ -89,10 +91,12 @@ export function Field({
   );
 
   return (
-    <div
+    <FieldRoot
       {...props}
-      data-invalid={isInvalid ? "" : undefined}
-      data-disabled={disabled ? "" : undefined}
+      invalid={isInvalid}
+      disabled={disabled}
+      showError={showError}
+      errorId={errorId}
       className={cn("flex flex-col gap-1.5", className)}
     >
       <FieldLabelledControl value={value} group={group} label={labelContent}>
@@ -103,13 +107,12 @@ export function Field({
           {description}
         </p>
       ) : null}
+      {/* 자식 수와 순서를 그대로 둬야 안쪽 useId 값이 서버 HTML과 같다. */}
       {showError ? (
-        <p id={errorId} className="flex items-start gap-1 text-body-sm text-danger">
-          {/* 색만으로 오류를 알리지 않도록 아이콘을 함께 둔다. */}
-          <CircleExclamationPointIcon size={16} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </p>
-      ) : null}
-    </div>
+        <FieldErrorMessage id={errorId}>{error}</FieldErrorMessage>
+      ) : (
+        <FieldDefaultError />
+      )}
+    </FieldRoot>
   );
 }
