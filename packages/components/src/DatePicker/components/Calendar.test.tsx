@@ -76,6 +76,16 @@ describe("Calendar", () => {
     expect(firstDayColumn()).toBe(2);
   });
 
+  test("날짜 칸 이름은 보이는 숫자로 시작한다(음성 명령 「15」로 누를 수 있다)", async () => {
+    await render(<Harness />);
+    expect(day("15")).toHaveAccessibleName(/^15, (오늘, )?2026년 12월 15일 화요일/);
+  });
+
+  test("이름에 보이는 숫자가 낱말로 있으면(en-US) 앞에 붙이지 않는다", async () => {
+    await render(<Harness locale="en-US" />);
+    expect(day("15")).toHaveAccessibleName(/^(Today, )?Tuesday, December 15, 2026/);
+  });
+
   test("ko-KR-u-fw-mon이면 월요일부터 시작한다", async () => {
     await render(<Harness locale="ko-KR-u-fw-mon" />);
 
