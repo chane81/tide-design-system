@@ -46,6 +46,12 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 
 <Canvas of={NumberFormatInputStories.NumericOptions} />
 
+### 값 범위
+
+`min`·`max`는 받는 값의 범위입니다. `max`를 넘는 양수는 치는 중에 바로 `max`로 맞춥니다(`max={100}`에서 `150` → `100`). `min`보다 작은 양수는 치는 동안 두었다가 칸을 벗어날 때 `min`으로 맞춥니다. `min={10}`인데 첫 글자 `3`부터 막으면 `35`를 칠 수 없기 때문입니다. 맞춘 값도 `onValueChange`로 알립니다. `allowNegative`가 아니면 `min`을 음수로 주어도 음수를 받지 않습니다. 바깥에서 준 `value`는 범위 밖이어도 맞추지 않으므로, 서버에서 온 값이 범위를 벗어났다면 `invalid`로 알립니다.
+
+<Canvas of={NumberFormatInputStories.Range} />
+
 ### 점과 구분자
 
 소수점은 하나만 받습니다.
