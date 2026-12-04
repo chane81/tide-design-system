@@ -1077,6 +1077,126 @@ describe("Field", () => {
   );
 });
 
+describe("기본 오류 문구", () => {
+  /** Field 「생일」 안의 DatePicker. Field 루트에 `data-testid="field"`. */
+  function Limited({
+    error,
+    ...props
+  }: Partial<DatePickerProps> & { error?: string }): ReactElement {
+    return (
+      <div data-theme="light">
+        <Field label="생일" description="태어난 날" error={error} data-testid="field">
+          <DatePicker data-testid="group" defaultValue="2026-12-04" {...props} />
+        </Field>
+        <button type="button" data-testid="after">
+          다음
+        </button>
+      </div>
+    );
+  }
+
+  const field = (): HTMLElement => page.getByTestId("field").element() as HTMLElement;
+  const errorText = (): string | undefined =>
+    field().querySelector("p.text-danger")?.textContent ?? undefined;
+
+  /** 일 칸(마지막 칸)을 위·아래 화살표로 `steps`만큼 옮기고 포커스를 밖으로 보낸다. */
+  async function shiftDayAndLeave(steps: number): Promise<void> {
+    const day = segments().at(-1) as HTMLElement;
+    await userEvent.click(day);
+    await expect.poll(() => document.activeElement).toBe(day);
+    const key = steps > 0 ? "{ArrowUp}" : "{ArrowDown}";
+    for (let index = 0; index < Math.abs(steps); index += 1) await userEvent.keyboard(key);
+    await closeWithEscape();
+    await userEvent.click(page.getByTestId("after"));
+  }
+
+  test("막힌 날을 쳐서 넣고 떠나면 Field에 기본 문구가 보이고 group 설명으로 연결된다", async () => {
+    // 2026-12-04는 금요일이라 하루 뒤가 토요일이다.
+    await render(<Limited isDateUnavailable="weekend" />);
+    expect(errorText()).toBeUndefined();
+    expect(field()).not.toHaveAttribute("data-invalid");
+
+    await shiftDayAndLeave(1);
+    await expect.poll(errorText).toBe("선택한 날짜를 사용할 수 없습니다.");
+    expect(field()).toHaveAttribute("data-invalid", "");
+    expect(group()).toHaveAttribute("data-invalid", "");
+    await expect
+      .element(page.getByRole("group", { name: "생일" }))
+      // 앞에는 react-aria가 붙인 값 설명(「선택 일자: …」)이 온다.
+      .toHaveAccessibleDescription(/태어난 날 선택한 날짜를 사용할 수 없습니다\.$/);
+  });
+
+  test("문구 언어는 DatePicker locale을 따른다", async () => {
+    await render(<Limited isDateUnavailable="weekend" locale="en-US" />);
+    await shiftDayAndLeave(1);
+    await expect.poll(errorText).toBe("Selected date unavailable.");
+  });
+
+  test("min·max 밖이면 경계 날짜를 format대로 적은 문구가 보인다", async () => {
+    await render(<Limited min="2026-12-03" format="dd.MM.yyyy" />);
+    await shiftDayAndLeave(-2);
+    await expect.poll(errorText).toBe("값은 03.12.2026 이후여야 합니다.");
+  });
+
+  test("max 밖이면 이전이어야 한다는 문구가 보인다", async () => {
+    await render(<Limited max="2026-12-05" />);
+    await shiftDayAndLeave(2);
+    await expect.poll(errorText).toBe("값은 2026-12-05 이전이어야 합니다.");
+  });
+
+  test("값을 고치고 떠나면 문구와 오류 표시가 사라진다", async () => {
+    await render(<Limited isDateUnavailable="weekend" />);
+    await shiftDayAndLeave(1);
+    await expect.poll(errorText).toBe("선택한 날짜를 사용할 수 없습니다.");
+
+    await shiftDayAndLeave(-1);
+    await expect.poll(errorText).toBeUndefined();
+    expect(field()).not.toHaveAttribute("data-invalid");
+    await expect
+      .element(page.getByRole("group", { name: "생일" }))
+      .toHaveAccessibleDescription(/태어난 날$/);
+  });
+
+  test("앱이 Field error를 주면 앱 문구만 보인다", async () => {
+    await render(<Limited isDateUnavailable="weekend" error="주말은 쉽니다." />);
+    await shiftDayAndLeave(1);
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+    expect(field().querySelectorAll("p.text-danger")).toHaveLength(1);
+    expect(errorText()).toBe("주말은 쉽니다.");
+  });
+
+  test("Field 밖에서는 오류 상태만 보인다", async () => {
+    await render(
+      <div data-theme="light">
+        <DatePicker
+          data-testid="group"
+          aria-label="생일"
+          defaultValue="2026-12-04"
+          isDateUnavailable="weekend"
+        />
+        <button type="button" data-testid="after">
+          다음
+        </button>
+      </div>,
+    );
+    await shiftDayAndLeave(1);
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+    expect(document.querySelector("p.text-danger")).toBeNull();
+  });
+
+  test("required 빈 값 제출은 기본 문구를 만들지 않는다", async () => {
+    await render(
+      <form onSubmit={(event) => event.preventDefault()}>
+        <Limited required defaultValue={undefined} />
+        <Button type="submit">보내기</Button>
+      </form>,
+    );
+    await userEvent.click(page.getByRole("button", { name: "보내기" }));
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+    expect(errorText()).toBeUndefined();
+  });
+});
+
 describe("포커스된 칸 모양", () => {
   const forcedColors = (): boolean => matchMedia("(forced-colors: active)").matches;
 
