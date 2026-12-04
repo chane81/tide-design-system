@@ -1,3 +1,5 @@
+import type { CalendarDate } from "@internationalized/date";
+
 import { pickerColumns } from "../constants/calendarPicker";
 
 export interface YearMonth {
@@ -26,6 +28,29 @@ export const fromMonthKey = (key: number): YearMonth => ({
 
 export const clampKey = (key: number, min: number, max: number): number =>
   Math.min(Math.max(key, min), max);
+
+export interface DateLimits {
+  min?: CalendarDate | null;
+  max?: CalendarDate | null;
+  isUnavailable?: (date: CalendarDate) => boolean;
+}
+
+/**
+ * 값의 해·달만 바꾼 날. 일이 그 달을 넘으면 끝날로 줄이고 min·max 밖이면 경계로 맞춘다.
+ * 맞춘 날이 막힌 날이면 `null`.
+ */
+export function shiftYearMonth(
+  date: CalendarDate,
+  fields: Partial<YearMonth>,
+  { min, max, isUnavailable }: DateLimits = {},
+): CalendarDate | null {
+  // CalendarDate.set은 일을 그 달 끝날로 줄인다.
+  let next = date.set(fields);
+  if (min && next.compare(min) < 0) next = min;
+  if (max && next.compare(max) > 0) next = max;
+
+  return isUnavailable?.(next) ? null : next;
+}
 
 /** 연도·월 grid에서 키 하나가 옮길 칸. 처리하지 않는 키면 `null`. */
 export function nextPickerKey(

@@ -150,6 +150,15 @@ export function DatePickerGroup({
             const date = parseIsoDate(next);
             if (date) state.setDateValue(date);
           }}
+          // setDateValue는 달력을 닫으므로 연도·월 화면은 값만 바꾼다.
+          onPickerValueChange={(next) => {
+            const date = parseIsoDate(next);
+            if (!date) return;
+            state.setValue(date);
+            state.commitValidation();
+          }}
+          readOnly={readOnly}
+          disabled={control.disabled}
           min={min}
           max={max}
           isDateUnavailable={isDateUnavailable}
