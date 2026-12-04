@@ -12,7 +12,8 @@ export function toUnavailableMatcher(
   if (isDateUnavailable === "weekend") return (date) => isWeekend(date, locale);
 
   return (date) =>
-    isDateUnavailable(toIsoDate(toCalendarDate(date)), {
+    isDateUnavailable({
+      date: toIsoDate(toCalendarDate(date)),
       isWeekend: isWeekend(date, locale),
       // 주 시작을 일요일로 고정해야 locale과 무관하게 0이 일요일이다.
       dayOfWeek: getDayOfWeek(date, locale, "sun"),

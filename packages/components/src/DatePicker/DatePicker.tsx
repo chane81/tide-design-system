@@ -6,8 +6,10 @@ import { I18nProvider } from "react-aria";
 import type { InputSize } from "../_internal/constants/inputClass";
 import { DatePickerGroup } from "./components/DatePickerGroup";
 
-/** `isDateUnavailable` 함수의 두 번째 인자. 날짜 문자열을 `Date`로 바꾸지 않고 요일을 볼 수 있다. */
+/** `isDateUnavailable` 함수가 받는 날 정보. 날짜 문자열을 `Date`로 바꾸지 않고 요일을 볼 수 있다. */
 export interface DateUnavailableInfo {
+  /** 판정할 날. ISO `"YYYY-MM-DD"`. */
+  date: string;
   /** DatePicker `locale` 기준 주말인지 */
   isWeekend: boolean;
   /** 요일. `locale`과 무관하게 0 일요일 … 6 토요일(`Date.getDay()`와 같다). */
@@ -41,8 +43,8 @@ export interface DatePickerOwnProps {
   min?: string;
   /** 고를 수 있는 마지막 날(ISO). */
   max?: string;
-  /** 고를 수 없는 날(포커스는 간다). `"weekend"`는 `locale`의 주말을 막는다. 함수는 ISO 문자열과 {@link DateUnavailableInfo}를 받는다. */
-  isDateUnavailable?: "weekend" | ((date: string, info: DateUnavailableInfo) => boolean);
+  /** 고를 수 없는 날(포커스는 간다). `"weekend"`는 `locale`의 주말을 막는다. 함수는 {@link DateUnavailableInfo} 객체 하나를 받는다. */
+  isDateUnavailable?: "weekend" | ((info: DateUnavailableInfo) => boolean);
   /** 달력 제목·요일·주 시작과 스크린리더 문구의 언어. 기본값 `"ko-KR"`. 입력 칸 순서는 `format`이 정한다. */
   locale?: string;
   /** 표시 형식. 토큰 `yyyy`·`MM`·`dd`(대소문자 구분)와 구분자. 기본값 `"yyyy-MM-dd"`. 값과 제출 형식은 바꾸지 않는다. */
