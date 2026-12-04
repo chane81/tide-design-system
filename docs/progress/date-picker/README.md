@@ -21,6 +21,7 @@
 | [10](issues/10-year-month-view.md)                     | 달력 연도·월 화면                                               | resolved        | 09         |
 | [11](issues/11-date-unavailable-preset.md)             | `isDateUnavailable` 주말 프리셋과 요일 정보                     | resolved        | 10         |
 | [12](issues/12-default-error-message.md)               | DatePicker 기본 오류 문구                                       | resolved        | 11         |
+| [13](issues/13-form-library.md)                        | 폼 라이브러리(react-hook-form·zod)와 함께 쓰기                  | resolved        | 12         |
 
 ## 단계
 

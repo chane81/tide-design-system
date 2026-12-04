@@ -456,4 +456,18 @@ describe("서버 HTML", () => {
       expect(html).toMatchSnapshot();
     },
   );
+
+  test.each(controls)("%s: noDefaultError를 줘도 서버 HTML이 같다", (_, group, control) => {
+    const withoutProp = renderToString(
+      <Field label="값" group={group} description="설명" error="오류">
+        {control()}
+      </Field>,
+    );
+    const withProp = renderToString(
+      <Field label="값" group={group} description="설명" error="오류" noDefaultError>
+        {control()}
+      </Field>,
+    );
+    expect(withProp).toBe(withoutProp);
+  });
 });

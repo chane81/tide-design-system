@@ -1081,11 +1081,18 @@ describe("기본 오류 문구", () => {
   /** Field 「생일」 안의 DatePicker. Field 루트에 `data-testid="field"`. */
   function Limited({
     error,
+    noDefaultError,
     ...props
-  }: Partial<DatePickerProps> & { error?: string }): ReactElement {
+  }: Partial<DatePickerProps> & { error?: string; noDefaultError?: boolean }): ReactElement {
     return (
       <div data-theme="light">
-        <Field label="생일" description="태어난 날" error={error} data-testid="field">
+        <Field
+          label="생일"
+          description="태어난 날"
+          error={error}
+          noDefaultError={noDefaultError}
+          data-testid="field"
+        >
           <DatePicker data-testid="group" defaultValue="2026-12-04" {...props} />
         </Field>
         <button type="button" data-testid="after">
@@ -1162,6 +1169,27 @@ describe("기본 오류 문구", () => {
     await shiftDayAndLeave(1);
     await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
     expect(field().querySelectorAll("p.text-danger")).toHaveLength(1);
+    expect(errorText()).toBe("주말은 쉽니다.");
+  });
+
+  test("Field noDefaultError면 기본 문구는 숨고 오류 상태는 남는다", async () => {
+    await render(<Limited isDateUnavailable="weekend" noDefaultError />);
+    await shiftDayAndLeave(1);
+
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
+    expect(segment("일")).toHaveAttribute("aria-invalid", "true");
+    expect(field()).toHaveAttribute("data-invalid", "");
+    expect(errorText()).toBeUndefined();
+    await expect
+      .element(page.getByRole("group", { name: "생일" }))
+      .toHaveAccessibleDescription(/태어난 날$/);
+  });
+
+  test("Field noDefaultError여도 앱 error는 보인다", async () => {
+    await render(<Limited isDateUnavailable="weekend" noDefaultError error="주말은 쉽니다." />);
+    await shiftDayAndLeave(1);
+
+    await expect.poll(() => group().hasAttribute("data-invalid")).toBe(true);
     expect(errorText()).toBe("주말은 쉽니다.");
   });
 
@@ -1302,5 +1330,53 @@ describe("ref와 나머지 props", () => {
     expect(group()).toHaveAttribute("role", "group");
     expect(group()).toHaveClass("custom");
     expect(page.getByRole("group", { name: "날짜" }).element()).toBe(group());
+  });
+
+  test.each([
+    ["값이 없으면", undefined],
+    ["값이 있어도", "2026-12-04"],
+  ])("%s ref.focus()는 첫 칸으로 포커스를 보낸다", async (_, defaultValue) => {
+    let element: HTMLDivElement | null = null;
+    await render(
+      <Birthday
+        defaultValue={defaultValue}
+        ref={(node) => {
+          element = node;
+        }}
+      />,
+    );
+    expect(element).toBe(group());
+
+    act(() => (element as HTMLDivElement | null)?.focus());
+    await expect.poll(() => document.activeElement).toBe(segment("년"));
+  });
+
+  test("prototype focus가 accessor인 환경에서도 ref.focus()만 바꾸고 다른 요소의 focus는 그대로다", async () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "focus");
+    let current = HTMLElement.prototype.focus;
+    Object.defineProperty(HTMLElement.prototype, "focus", {
+      configurable: true,
+      get: () => current,
+      set: (next: typeof current) => {
+        current = next;
+      },
+    });
+    try {
+      let element: HTMLDivElement | null = null;
+      await render(
+        <Birthday
+          ref={(node) => {
+            element = node;
+          }}
+        />,
+      );
+      act(() => (element as HTMLDivElement | null)?.focus());
+      await expect.poll(() => document.activeElement).toBe(segment("년"));
+
+      act(() => (page.getByTestId("after").element() as HTMLElement).focus());
+      expect(document.activeElement).toBe(page.getByTestId("after").element());
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "focus", original);
+    }
   });
 });

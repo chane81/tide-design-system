@@ -13,6 +13,7 @@ minimumReleaseAge: 1440
 catalog:
   "@changesets/changelog-github": ^1.0.1
   "@changesets/cli": ^3.0.3
+  "@hookform/resolvers": ^7.0.10
   "@internationalized/date": ^3.12.4
   # Maskito는 내부 동작(플러그인 순서, 합성 beforeinput 처리)에 기대므로 범위 없이 고정한다(ADR 0043).
   "@maskito/core": 5.6.1
@@ -42,6 +43,7 @@ catalog:
   react: ^19.3.1
   react-aria: ^3.53.1
   react-dom: ^19.3.1
+  react-hook-form: ^7.92.0
   react-number-format: ^5.4.5
   react-stately: ^3.51.0
   remark-gfm: ^4.0.1
@@ -54,6 +56,7 @@ catalog:
   vite: ^8.3.6
   vitest: ^5.1.0
   vitest-browser-react: ^2.3.0
+  zod: ^4.6.7
 
 # 의존성의 build script(postinstall 등) 실행 여부. 목록에 없으면 install이 실패한다(pnpm strictDepBuilds 기본값).
 allowBuilds:
