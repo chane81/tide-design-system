@@ -19,6 +19,8 @@ export interface FieldContextValue {
    * 그 label을 누르면 `onLabelClick`을 부른다. 반환값은 해제 함수다.
    */
   readonly registerGroupInput: (onLabelClick?: () => void) => () => void;
+  /** 안쪽 입력이 기본 오류 문구를 올린다(`undefined`면 지운다). Field `error`가 있으면 그 문구가 이긴다. */
+  readonly reportError: (message: string | undefined) => void;
 }
 
 /** Field 밖에서는 `null`이다. */

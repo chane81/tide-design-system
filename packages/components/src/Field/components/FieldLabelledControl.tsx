@@ -4,10 +4,11 @@
 import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { FieldContext, type FieldContextValue } from "../../_internal/hooks/useFieldControl";
+import { useFieldErrorContext } from "../hooks/useFieldErrorContext";
 
 export interface FieldLabelledControlProps {
   /** Field가 정한 연결 값. 서버에서 넘어오므로 함수는 담지 않는다. */
-  readonly value: Omit<FieldContextValue, "registerGroupInput">;
+  readonly value: Omit<FieldContextValue, "registerGroupInput" | "reportError">;
   /** `<Field group>`이면 처음부터 `<label for>`를 쓰지 않는다. */
   readonly group: boolean;
   readonly label: ReactNode;
@@ -15,6 +16,7 @@ export interface FieldLabelledControlProps {
 }
 
 const labelClass = "text-label-md text-default";
+const noop = (): void => {};
 
 export function FieldLabelledControl({
   value,
@@ -33,9 +35,15 @@ export function FieldLabelledControl({
       setHasGroupInput(false);
     };
   }, []);
+  const fieldError = useFieldErrorContext();
+  // 기본 문구는 앱 error가 없을 때만 보이므로 오류 id를 설명 뒤에 더하기만 하면 된다.
+  const describedBy = fieldError?.defaultError
+    ? [value.describedBy, fieldError.errorId].filter(Boolean).join(" ")
+    : value.describedBy;
+  const reportError = fieldError?.reportError ?? noop;
   const contextValue = useMemo(
-    () => ({ ...value, registerGroupInput }),
-    [value, registerGroupInput],
+    () => ({ ...value, describedBy, registerGroupInput, reportError }),
+    [value, describedBy, registerGroupInput, reportError],
   );
 
   return (

@@ -214,12 +214,15 @@ export const YearMonthView: Story = {
   },
 };
 
-/** Field와 오류: Field의 설명·오류·필수가 그대로 연결된다. `group`을 주지 않아도 된다. */
+/**
+ * Field와 오류: Field의 설명·오류·필수가 그대로 연결된다. `group`을 주지 않아도 된다.
+ * 앱 `error`가 없으면 막힌 날·범위 밖 입력에 DatePicker의 기본 오류 문구가 보인다.
+ */
 export const InFieldError: Story = {
   name: "Field와 오류",
   parameters: { controls: { disable: true } },
   render: () => (
-    <div className="w-64">
+    <div className="flex w-64 flex-col gap-6">
       <Field
         label="생년월일"
         description="주민등록상 날짜를 넣습니다."
@@ -228,8 +231,24 @@ export const InFieldError: Story = {
       >
         <DatePicker name="birthday" />
       </Field>
+      <Field label="배송 희망일" description="평일만 고릅니다.">
+        <DatePicker name="delivery" defaultValue="2026-12-04" isDateUnavailable="weekend" />
+      </Field>
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const group = canvas.getByRole("group", { name: "배송 희망일" });
+    const day = within(group).getAllByRole("spinbutton").at(-1);
+    if (!day) throw new Error("일 칸이 없다");
+
+    // 금요일(4일)에서 하루 올려 토요일을 치고, 포커스를 밖으로 보낸다.
+    await userEvent.click(day);
+    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(canvasElement);
+    await expect(await canvas.findByText("선택한 날짜를 사용할 수 없습니다.")).toBeVisible();
+  },
 };
 
 /** disabled·readOnly: disabled는 칸을 막고 달력을 열지 않으며 제출하지 않는다. readOnly는 읽고 제출만 한다. */

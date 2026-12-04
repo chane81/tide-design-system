@@ -19,6 +19,8 @@ import type { DatePickerProps } from "../DatePicker";
 import { defaultDateFormat } from "../constants/dateFormat";
 import { calendarIconClass, groupClass } from "../constants/datePickerClass";
 import { resolveDateFormat } from "../libs/dateFormat";
+import { getDefaultError } from "../libs/defaultError";
+import { useFieldErrorReport } from "../hooks/useFieldErrorReport";
 import { useOpenOnFocus } from "../hooks/useOpenOnFocus";
 import { toUnavailableMatcher } from "../libs/dateUnavailable";
 import { parseIsoDate, toIsoDate } from "../libs/isoDate";
@@ -106,6 +108,16 @@ export function DatePickerGroup({
   };
   const state = useDatePickerState(pickerProps);
   const aria = useDatePicker(pickerProps, state, groupRef);
+  // react-stately 문구는 브라우저 언어를 따르므로 DatePicker locale로 다시 만든다.
+  useFieldErrorReport(
+    getDefaultError({
+      validation: state.displayValidation,
+      min: minValue,
+      max: maxValue,
+      parts,
+      locale,
+    }),
+  );
   const openOnFocus = useOpenOnFocus({
     state,
     groupRef,

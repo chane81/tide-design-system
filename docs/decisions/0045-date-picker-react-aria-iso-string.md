@@ -76,6 +76,7 @@
 - 실제 스크린리더에서 화면 전환 낭독(grid 이름, 제목 `aria-live`)은 확인하지 않았다.
 
 - **막힌 날 프리셋과 요일 정보(사용자 결정 2026-12-04, [티켓 11](../progress/date-picker/issues/11-date-unavailable-preset.md)):** `isDateUnavailable`는 `"weekend"`도 받고, 함수는 날 정보 객체 하나 `DateUnavailableInfo`(`date`·`isWeekend`·`dayOfWeek`)를 받는다. 주말은 `locale`을 따른다(@internationalized/date 3.12.4 `isWeekend`, 금·토 주말 지역 포함). `dayOfWeek`는 locale·주 시작과 무관하게 0 일요일 … 6 토요일이다(`getDayOfWeek(date, locale, "sun")`). 앱이 ISO 문자열을 `new Date(date)`로 읽어 UTC 때문에 하루 밀리는 일을 막는다. 두 번째 인자를 더하는 대신 객체 하나로 바꿔 0.26.0의 `(date: string) => boolean`과 호환되지 않게 했다(사용자 결정 2026-12-04). 필요한 값만 꺼내 쓰고 나중에 값을 더해도 인자 순서가 늘지 않는다. NumberFormatInput `onValueChange`가 객체 하나를 받는 것과 같은 모양이다. 하위 호환 분기는 두지 않는다. 막힌 날·범위 밖 날을 쳤을 때 기본 오류 문구는 붙이지 않는다. React Aria 기본 문구는 `navigator.language`를 따라 `locale`과 어긋나고, 서버 Component인 Field가 안쪽 입력의 문구를 받으려면 Field 공용 구조를 바꿔야 해서다. 문구는 앱이 Field `error`로 준다.
+- **기본 오류 문구(사용자 결정 2026-12-04, [티켓 12](../progress/date-picker/issues/12-default-error-message.md)):** 위 항목의 「문구는 앱이 Field `error`로 준다」((C)안)를 (A)안으로 바꾼다. Field 안의 DatePicker는 막힌 날·`min`·`max` 밖 입력에 기본 오류 문구를 Field로 올리고, Field는 앱 `error`가 없을 때 그 문구를 오류 자리에 보인다. 앱 `error`가 이긴다. 문구는 react-stately 3.51.0과 같은 내용의 ko·en을 Tide가 두고 DatePicker `locale`로 고른다(ko 밖은 en). react-stately 사전은 `navigator.language`로만 고르고 package `exports`에 없어서다. 경계 날짜는 `format`대로 적는다. Field는 서버 Component로 남고 루트 `<div>`와 기본 문구 상태만 client(`FieldRoot`)로 옮겼다. 기본 문구가 없는 입력의 서버 HTML은 같다([ADR 0013](0013-field-props-and-context-connection.md) 정정). Field 밖 DatePicker와 `required` 빈 값에는 문구가 없다.
 
 ## 연도·월 화면 (티켓 10)
 

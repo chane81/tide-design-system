@@ -1,6 +1,7 @@
+import { parseDate } from "@internationalized/date";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseDateFormat, resolveDateFormat } from "./dateFormat";
+import { formatDate, parseDateFormat, resolveDateFormat } from "./dateFormat";
 
 describe("parseDateFormat", () => {
   it("기본 형식을 연·월·일과 구분자로 나눈다", () => {
@@ -69,5 +70,13 @@ describe("resolveDateFormat", () => {
 
     expect(warn).toHaveBeenCalledOnce();
     expect(warn.mock.calls[0]?.[0]).toContain('"yyyy.mm.dd"');
+  });
+});
+
+describe("formatDate", () => {
+  it("조각 순서대로 자리를 채워 적는다", () => {
+    const date = parseDate("2026-03-05");
+    expect(formatDate(date, parseDateFormat("yyyy-MM-dd") ?? [])).toBe("2026-03-05");
+    expect(formatDate(date, parseDateFormat("dd.MM.yyyy") ?? [])).toBe("05.03.2026");
   });
 });
