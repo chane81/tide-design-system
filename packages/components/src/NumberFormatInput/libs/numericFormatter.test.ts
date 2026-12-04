@@ -49,7 +49,8 @@ const shown = (value: number | string, options: NumericFormatOptions): string =>
 };
 
 describe("formatNumber와 입력 칸의 처음 글자", () => {
-  it(`숫자 모드 ${grid.length}개 옵션 × ${values.length}개 값이 같다`, () => {
+  // 로컬은 1초 안쪽이지만 CI는 브라우저 테스트와 CPU를 나눠 기본 5초를 넘기곤 한다.
+  it(`숫자 모드 ${grid.length}개 옵션 × ${values.length}개 값이 같다`, { timeout: 30_000 }, () => {
     const different = grid.flatMap((options) =>
       values
         .filter((value) => formatNumber(value, options) !== shown(value, options))
