@@ -25,6 +25,17 @@ export interface NumericFormatOptions {
   locale?: string;
 }
 
+/** 숫자 모드 입력 칸이 받는 값의 범위. 표시만 하는 `formatNumber`에는 없다. */
+export interface NumericRangeOptions {
+  /**
+   * 받는 가장 작은 값. 입력 중에는 음수만 바로 맞추고, 양수는 칸을 벗어날 때 맞춘다.
+   * `allowNegative`가 아니면 `0`보다 작게 주어도 `0`이다.
+   */
+  min?: number;
+  /** 받는 가장 큰 값. 양수가 넘으면 입력 중에 바로, 음수가 넘으면 칸을 벗어날 때 이 값으로 맞춘다. */
+  max?: number;
+}
+
 /** 패턴 모드 포맷 옵션 */
 export interface MaskFormatOptions {
   /**

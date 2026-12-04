@@ -9,9 +9,14 @@ import { useNumberText } from "./hooks/useNumberText";
 import { createInputGuard } from "./libs/inputGuard";
 import { createMaskFormatter } from "./libs/maskFormatter";
 import { createNumericFormatter } from "./libs/numericFormatter";
-import type { MaskFormatOptions, NumericFormatOptions, WithoutNumericOptions } from "./types";
+import type {
+  MaskFormatOptions,
+  NumericFormatOptions,
+  NumericRangeOptions,
+  WithoutNumericOptions,
+} from "./types";
 
-export interface NumberFormatInputOwnProps extends NumericFormatOptions {
+export interface NumberFormatInputOwnProps extends NumericFormatOptions, NumericRangeOptions {
   /** 패턴 모드 틀. `#` 자리에 숫자가 들어간다(`"###-####-####"`). 주면 숫자 모드 옵션은 받지 않는다. */
   mask?: MaskFormatOptions["mask"];
   /**
@@ -37,7 +42,8 @@ export interface NumberFormatInputOwnProps extends NumericFormatOptions {
 
 type NumberFormatInputModeProps =
   | { mask?: undefined; value?: number | null; defaultValue?: number | null }
-  | (Required<Pick<MaskFormatOptions, "mask">> & WithoutNumericOptions);
+  | (Required<Pick<MaskFormatOptions, "mask">> &
+      WithoutNumericOptions & { [K in keyof NumericRangeOptions]?: undefined });
 
 export type NumberFormatInputProps = NumberFormatInputModeProps &
   NumberFormatInputOwnProps &
@@ -49,7 +55,7 @@ export type NumberFormatInputProps = NumberFormatInputModeProps &
 /**
  * 칠 때 바로 포맷하는 숫자 입력. 자릿수 묶음·prefix·suffix·소수 자릿수(숫자 모드)와
  * `mask` 틀(패턴 모드)을 다룬다. `<input type="text">`이고 Field 안에서 label·설명·오류가 연결된다.
- * Tide props: `mask`, `value`, `defaultValue`, `onValueChange`, `size`, `invalid`, `prefix`, `suffix`, `decimalPlaces`, `fixedDecimalPlaces`, `allowNegative`, `groupStyle`, `groupSeparator`, `decimalSeparator`, `locale` ({@link NumberFormatInputOwnProps}). 나머지는 `<input>` 속성.
+ * Tide props: `mask`, `value`, `defaultValue`, `onValueChange`, `size`, `invalid`, `prefix`, `suffix`, `decimalPlaces`, `fixedDecimalPlaces`, `allowNegative`, `min`, `max`, `groupStyle`, `groupSeparator`, `decimalSeparator`, `locale` ({@link NumberFormatInputOwnProps}). 나머지는 `<input>` 속성.
  */
 export function NumberFormatInput({
   mask,
@@ -61,6 +67,8 @@ export function NumberFormatInput({
   decimalPlaces,
   fixedDecimalPlaces,
   allowNegative,
+  min,
+  max,
   groupStyle,
   groupSeparator,
   decimalSeparator,
@@ -71,12 +79,14 @@ export function NumberFormatInput({
   onChange,
   ...props
 }: NumberFormatInputProps): ReactElement {
-  const numericOptions: NumericFormatOptions = {
+  const numericOptions: NumericFormatOptions & NumericRangeOptions = {
     prefix,
     suffix,
     decimalPlaces,
     fixedDecimalPlaces,
     allowNegative,
+    min,
+    max,
     groupStyle,
     groupSeparator,
     decimalSeparator,
@@ -85,7 +95,9 @@ export function NumberFormatInput({
   // 렌더마다 새로 만든 mask 배열이나 옵션이어도 Maskito를 다시 붙이지 않도록 내용으로 비교한다.
   const formatterKey = JSON.stringify(mask === undefined ? numericOptions : { mask });
   const formatter = useMemo(() => {
-    const options = JSON.parse(formatterKey) as NumericFormatOptions & MaskFormatOptions;
+    const options = JSON.parse(formatterKey) as NumericFormatOptions &
+      NumericRangeOptions &
+      MaskFormatOptions;
 
     return options.mask === undefined
       ? createNumericFormatter(options)
