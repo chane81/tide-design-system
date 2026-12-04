@@ -14,6 +14,8 @@ export interface FieldContextValue {
   readonly invalid: boolean;
   readonly disabled: boolean;
   readonly required: boolean;
+  /** group 입력이 마운트될 때 부른다. 등록된 동안 Field label은 `<label for>` 대신 `id`만 가진 요소가 된다. 반환값은 해제 함수다. */
+  readonly registerGroupInput: () => () => void;
 }
 
 /** Field 밖에서는 `null`이다. */
