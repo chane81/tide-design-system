@@ -1,6 +1,6 @@
 # 05. DatePicker 내부 달력(Calendar) 만들기
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: -
 
@@ -36,3 +36,12 @@ DatePicker의 Popover 안에 들어갈 달력이 필요하다. 달력 grid 키�
 - changeset: 공개 API가 바뀌지 않으므로 empty changeset(의존성 추가는 06의 changeset에 함께 적는다)
 
 ## Comments
+
+### 2026-12-04 구현
+
+- `@internationalized/date` 3.12.4를 catalog·components `dependencies`·browser 테스트와 문서 앱 `optimizeDeps`에 더했다.
+- `DatePicker/components/{Calendar,CalendarGrid,CalendarCell}.tsx`, `libs/isoDate.ts`(`parseIsoDate`·`toIsoDate`), `constants/calendarClass.ts`를 만들었다. 달력 props는 `value`·`onValueChange`·`min`·`max`·`isDateUnavailable`·`referenceDate`(빈 값일 때 처음 포커스할 날)·`autoFocus`다.
+- 이전·다음 달은 `useButton`으로 react-aria 버튼 props를 `IconButton`(ghost·neutral·sm)에 옮겼다. 제목은 `<h2>`다.
+- 표시: 오늘은 굵기+점, 고른 날은 primary solid 채움, 막힌 날(min·max 밖, `isDateUnavailable`)은 취소선. 앞뒤 달 날짜는 숨긴다(`hidden`). forced-colors에서는 고른 날을 `Highlight`로 칠한다.
+- 빈 문자열은 경고 없이 빈 값으로 본다. 형식이 틀리거나 없는 날짜는 값마다 한 번 `console.warn`(production 제외).
+- 확인하지 못한 것: 실제 스크린리더 낭독, forced-colors에서 오늘 점·고른 날의 눈 확인(테스트는 통과), 다크 Theme 대비. DatePicker에 붙이지 않아 배포 번들 크기는 변하지 않았다(측정은 06에서).
