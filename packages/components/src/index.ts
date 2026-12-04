@@ -123,6 +123,7 @@ export {
   type ComboboxProps,
   type ComboboxSectionProps,
 } from "./Combobox/index";
+export { DatePicker, type DatePickerOwnProps, type DatePickerProps } from "./DatePicker/index";
 export {
   Select,
   SelectItem,
