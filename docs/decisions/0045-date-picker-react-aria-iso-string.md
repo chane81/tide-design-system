@@ -1,0 +1,71 @@
+# DatePicker는 React Aria hooks로 만들고, 값은 ISO 날짜 문자열로 주고받는다
+
+근거 원칙: ① 접근성이 미려함보다 우선한다, ③ 단순함이 유연함보다 우선한다
+
+날짜 하나를 고르는 공개 Component `DatePicker`를 더한다. ADR 0004는 「DatePicker처럼 외부 라이브러리가 필요해 보이면 먼저 묻는다」고 적었다. 리서치([UX](../research/date-picker.md), [기술 구현](../research/date-picker-implementation.md)) 결과 새 외부 Component 라이브러리 없이, 이미 쓰는 react-aria 3.53.1·react-stately 3.51.0의 날짜 hook으로 만들 수 있었다. 진행은 [date-picker 묶음](../progress/date-picker/README.md)에서 한다.
+
+## 사용자 결정 (2026-12-04)
+
+- **범위:** 1차는 단일 날짜 `DatePicker`(안에 달력 포함). 2차는 `DateRangePicker`로 티켓만 만든다. 시간, 프리셋, 월·연 picker, 공휴일, 음력은 범위 밖이다.
+- **기술 경로:** React Aria hooks(`useDatePicker`·`useDateField`·`useDateSegment`·`useCalendar`·`useCalendarGrid`·`useCalendarCell`과 각 state hook) + Tide 마크업(ADR 0004).
+  - `@internationalized/date`를 catalog(`^3.12.4`)와 components `dependencies`에 더한다. react-aria가 날짜 값(`CalendarDate`, `parseDate`, `GregorianCalendar`)을 다시 내보내지 않아 직접 선언해야 import할 수 있다.
+  - 달력 체계는 서기력만 쓴다. `createCalendar` 대신 `() => new GregorianCalendar()`를 넘긴다(전체 달력 import보다 약 4KB 작다).
+- **공개 값 타입:** ISO 날짜 문자열 `"YYYY-MM-DD"`. `value`·`defaultValue`·`onValueChange`·`min`·`max`·폼 제출 값이 모두 이 모양이다. `CalendarDate`는 내부에서만 쓴다. 시각 없는 날짜를 `Date`로 오가면 타임존에 따라 하루가 밀린다(리서치 4.2 실측).
+- **입력 방식:** 세그먼트 입력(연·월·일 칸) + 달력 버튼으로 여는 Popover 달력.
+- **표시 형식 `format`:** 기본값 `"yyyy-MM-dd"`. `"yyyy.MM.dd"`, `"yyyy/MM/dd"`, `"dd.MM.yyyy"`처럼 토큰 `yyyy`·`MM`·`dd`를 하나씩 쓰고 사이 글자는 구분자로 본다.
+  - 토큰은 Unicode 날짜 형식 관례를 따라 대소문자를 구분한다(월 `MM`). 나중에 시간이 붙어도 분(`mm`)과 겹치지 않는다(티켓 03).
+  - React Aria가 locale로 만든 세그먼트 중 `literal`은 버리고, `year`·`month`·`day` 세그먼트를 `format` 순서로 그린 뒤 구분자를 Tide가 직접 넣는다(react-stately 3.51.0 `DateSegment`의 `type`·`isPlaceholder`).
+  - `shouldForceLeadingZeros: true`로 `04`처럼 0을 채운다.
+  - 빈 칸의 자리표시는 토큰 그대로(`yyyy`·`MM`·`dd`) 보인다.
+  - `value`와 폼 제출 값은 `format`과 무관하게 ISO `YYYY-MM-DD`다.
+- **locale:** `locale` prop, 기본값 `"ko-KR"`. 안에서 `I18nProvider`로 감싼다. locale은 **달력(제목·요일·주 시작)과 스크린리더 문구만** 맡는다. 입력 칸의 순서·구분자는 `format`이 정한다.
+  - Tide 전역 locale provider는 만들지 않는다. 안에서 감싸므로 앱이 바깥에 둔 `I18nProvider`는 DatePicker에 닿지 않는다. 문서(MDX)에 이 점을 안내한다(티켓 03).
+  - 그래서 서버 렌더(React Aria 기본 `en-US`)와 hydration 뒤 locale이 달라 세그먼트 순서가 바뀌는 문제(리서치 4.3)는 입력 칸에서 생기지 않는다. 기본값을 고정했으므로 달력 쪽도 서버·브라우저가 같은 locale을 쓴다.
+
+- **Field 연결:** Field가 알아서 처리한다. `<Field group>`을 빠뜨려도 DatePicker가 Field context로 「group 입력」임을 알리고, Field label은 `<label for>` 대신 `aria-labelledby`로 group의 이름이 된다. 설명·오류·`invalid`·`disabled`·`required`는 `useFieldControl` 우선순위를 따른다. group `div`와 세그먼트(`contentEditable`)는 `<label for>`로 이름을 받을 수 없기 때문이다. Field 수정은 [티켓 04](../progress/date-picker/issues/04-focus-field-data-invalid.md)가 맡는다(티켓 03).
+- **Home/End:** React Aria 기본을 따른다. **그 달의** 첫날·마지막 날이다(react-stately 3.51.0 `focusSectionStart`가 월 단위 보기에서 `startOfMonth`로 간다). APG 예제(그 주)와 다르지만 키 처리를 덮어쓰지 않는다(티켓 03).
+
+## 기본안 (바꿀 수 있음)
+
+리서치의 결정 항목 중 사용자가 정하지 않은 것이다. 1차를 작게 두는 쪽으로 정했다.
+
+| 항목                       | 기본안                                                                                                                                                                                                        | 근거                                                                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 형식이 틀린 `value` 문자열 | 빈 값(`null`)으로 보고 개발 모드에서 `console.warn` 한 번. 예외를 던지지 않는다                                                                                                                               | `parseDate("2026-12-4")`는 예외를 던진다. 서버 데이터 하나로 화면 전체가 깨지지 않게 한다. `defaultValue`·`min`·`max`도 같다                                                                                                                           |
+| 잘못된 `format`            | 토큰이 빠졌거나 겹치거나 모르는 토큰이면 개발 모드 경고 후 기본값 `"yyyy-MM-dd"`를 쓴다                                                                                                                       | 칸이 빠진 입력은 값을 만들 수 없다. 위 값 처리와 같은 방식이다                                                                                                                                                                                         |
+| prop 이름                  | `value`·`defaultValue`·`onValueChange`·`onOpenChange`·`name`·`form`·`size`·`invalid`·`disabled`·`readOnly`·`required`·`min`·`max`·`isDateUnavailable`·`locale`·`format`                                       | 값·boolean·폼 이름은 Select·Combobox·NumberFormatInput과 같다. `min`/`max`는 HTML `<input type="date">`와 같은 이름·같은 ISO 문자열이다. `isDateUnavailable(date: string)`은 함수라 `is` 접두가 자연스럽고 「막혔지만 포커스는 가는 날」 뜻이 분명하다 |
+| 나머지 props               | 루트 group `<div>`에 펼친다. `ref`도 루트                                                                                                                                                                     | 루트가 group이고 입력 요소가 하나가 아니다(Combobox는 `<input>` 하나라 그쪽에 펼친다)                                                                                                                                                                  |
+| 입력 칸 모양               | foundation `focus-field`에 `&[data-invalid]` 오류 판을 더하고, `inputClass.ts`에 group용 class(`focus-within`·`data-invalid`·`data-disabled` 판)를 `inputBaseClass` 옆에 둔다. 크기는 `inputSizeClass` 그대로 | group 역할에는 `aria-invalid`를 쓸 수 없다. 오류 판의 주인은 `focus-field`라 foundation에서 고친다(구조 규칙 5). group class는 `inputBaseClass`와 함께 바뀌어야 하므로 같은 파일에 둔다                                                                |
+| Calendar·DateField 공개    | 둘 다 비공개. 달력은 `DatePicker/components/`에 둔다                                                                                                                                                          | 쓰는 곳이 하나다(구조 규칙 3). 인라인 달력·달력 없는 입력 수요가 생기면 승격한다. 2차에서 범위 달력과 나눠 쓰면 `_internal/`로 올린다                                                                                                                  |
+| 연·월 빠른 이동            | 1차에 넣지 않는다. 이전·다음 달 버튼, PageUp/PageDown(달), Shift+PageUp/PageDown(해)만 둔다                                                                                                                   | 먼 날짜(생년월일)는 세그먼트에 연도를 바로 친다. 월·연 hook(`useCalendarYearPicker` 등)은 export만 확인했다                                                                                                                                            |
+| 지우기 버튼                | 두지 않는다. 세그먼트에서 Backspace로 지우고, 모두 지우면 `onValueChange(null)`                                                                                                                               | Select·Combobox에도 없다. 필요하면 prop으로 더한다                                                                                                                                                                                                     |
+| 고르면 닫기                | 날짜를 고르면 닫고 포커스는 달력 버튼으로 돌아온다. prop은 두지 않는다                                                                                                                                        | 시간이 없으면 확인 단계가 필요 없다. React Aria 기본(`shouldCloseOnSelect`)과 같다                                                                                                                                                                     |
+| 달력 띄우기                | Popover만. 작은 화면에서 Dialog로 바꾸지 않고, native `<input type="date">`로도 바꾸지 않는다                                                                                                                 | 모양과 값 모델이 둘로 갈린다. Popover는 모달 기본(바깥 inert·스크롤 잠금)으로 연다(`usePopoverOverlay`)                                                                                                                                                |
+| 이름 「Picker」            | `DatePicker`로 한다. GLOSSARY의 Select 항목 「Picker 피하기」는 옵션 목록에서 고르는 입력에만 적용하고, 날짜는 예외로 적는다                                                                                  | 날짜 고르기는 업계 공통 이름이 DatePicker다. 옵션 목록과 헷갈릴 일이 없다                                                                                                                                                                              |
+| `firstDayOfWeek`           | 공개하지 않는다. 월요일 시작은 locale 확장(`ko-KR-u-fw-mon`)으로 한다                                                                                                                                         | 같은 일을 하는 길을 둘 두지 않는다(③). 리서치 4.2에서 확장 태그로 월요일 시작을 확인했다                                                                                                                                                               |
+| 번들 안내                  | 문서 MDX에 `@react-aria/optimize-locales-plugin` 안내를 한 단락 넣는다                                                                                                                                        | 번역 사전이 약 43.6KB(gzip) 증가분의 큰 몫이다. 앱이 줄일 수 있는 길만 알린다                                                                                                                                                                          |
+| 달력 상태 표시             | 오늘·고른 날·막힌 날을 색만으로 구분하지 않는다(오늘은 점이나 굵기, 막힌 날은 취소선). 달력 글자 크기는 `size`와 무관하게 고정                                                                                | 원칙 ①. 스크린리더 문구(「오늘」「선택됨」)는 React Aria 한국어 번역이 맡는다                                                                                                                                                                          |
+| Popover motion             | `popoverMotionClass`(가끔 씀)                                                                                                                                                                                 | 달력은 목록처럼 자주 여닫지 않는다                                                                                                                                                                                                                     |
+
+## 고려한 대안
+
+- **react-day-picker 10 + date-fns:** 더 작다(24.8KB gzip). 달력만 있어 세그먼트 입력을 따로 만들어야 하고, DOM 구조를 라이브러리가 정해 ADR 0004와 어긋난다. 값이 `Date`라 타임존 처리도 감싸야 한다.
+- **react-aria-components `DatePicker`:** ADR 0004가 이미 기각했다(구조를 라이브러리에 맡김).
+- **직접 구현:** 세그먼트 키보드·grid 키보드·스크린리더 문구를 혼자 만들어야 한다. ADR 0004가 접근성에 가장 위험하다고 본 길이다.
+- **`CalendarDate` 공개:** 앱이 `@internationalized/date`를 알아야 하고, 두 벌이 설치되면 타입이 어긋날 수 있다.
+- **`Date` 공개:** 익숙하지만 하루가 밀리는 함정이 있다.
+- **locale이 입력 칸 순서를 정함(React Aria 기본):** 서버 렌더와 hydration 사이에 순서가 바뀌고, 앱마다 원하는 구분자(`.`·`/`·`-`)를 고를 수 없다. `format`으로 대신했다.
+
+## 남은 위험
+
+- **세그먼트를 locale과 다른 순서로 그린다.** ←→ 이동이 DOM 순서를 따르는지, 스크린리더가 각 칸을 연·월·일로 읽는지 확인하지 않았다. 구현 티켓의 완료 조건이다.
+- 한글 IME로 세그먼트에 치는 경우, iOS VoiceOver에서 세그먼트가 `textbox`로 바뀌는 경우, 실제 스크린리더는 확인하지 않았다.
+- `useCalendarYearPicker` 등 3.53.1의 새 hook은 export만 확인했다. 연·월 빠른 이동을 넣을 때 다시 조사한다.
+
+## Consequences
+
+- 의존성: `@internationalized/date`가 components `dependencies`에 더해진다. browser 테스트(`packages/components/vitest.config.ts`)와 문서 앱(`.storybook/main.ts`)의 사전 번들 목록에도 더한다.
+- 앱 번들: DatePicker를 쓰는 앱만 약 43.6KB(gzip) 늘어난다(unbundle 빌드, Tide 연결 코드 제외 측정).
+- foundation `focus-field`가 `data-invalid` 오류 판을 갖게 된다. 기존 `aria-invalid` 판은 그대로다.
+- Field: 안쪽 입력이 Field context로 「group 입력」임을 알리면 label이 `aria-labelledby` 연결로 바뀐다. 기존 Field 사용처는 그대로다.
+- GLOSSARY에 DatePicker를 더하고 Select 항목의 「Picker」 문구를 고친다.
