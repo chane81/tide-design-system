@@ -337,7 +337,7 @@ describe("칸 포커스로 열기", () => {
     expect(document.activeElement).toBe(segment("일"));
   });
 
-  test("Esc로 닫으면 포커스는 칸에 남고, 같은 칸을 다시 눌러도 열리지 않는다", async () => {
+  test("Esc로 닫으면 포커스는 칸에 남고 다시 열리지 않는다. 칸을 다시 누르면 열린다", async () => {
     const onOpenChange = vi.fn();
     await render(<Birthday defaultValue="2026-12-04" onOpenChange={onOpenChange} />);
     await focusSegment("일");
@@ -345,12 +345,14 @@ describe("칸 포커스로 열기", () => {
 
     await closeWithEscape();
     expect(document.activeElement).toBe(segment("일"));
-    await userEvent.click(segment("일"));
-    await userEvent.click(segment("월"));
     await settle();
-
     expect(dialog()).toBeNull();
-    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+
+    await userEvent.click(segment("일"));
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("일"));
+    expect(onOpenChange.mock.calls).toEqual([[true], [false], [true]]);
   });
 
   test("달력에서 날짜를 누르면 값이 들어가고 닫히며, 칸으로 돌아온 포커스로는 다시 열리지 않는다", async () => {
@@ -369,6 +371,11 @@ describe("칸 포커스로 열기", () => {
     await expect.poll(() => document.activeElement).toBe(segment("일"));
     await settle();
     expect(dialog()).toBeNull();
+
+    await userEvent.click(segment("일"));
+
+    await expect.poll(dialog).not.toBeNull();
+    expect(document.activeElement).toBe(segment("일"));
   });
 
   test("Tab으로 group을 떠나면 닫힌다. 달력 버튼까지는 열려 있다", async () => {

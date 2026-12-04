@@ -6,6 +6,7 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent,
   type RefObject,
 } from "react";
 import type { DatePickerState } from "react-stately";
@@ -28,13 +29,14 @@ export interface OpenOnFocus {
     readonly onFocus: (event: FocusEvent<HTMLElement>) => void;
     readonly onBlur: (event: FocusEvent<HTMLElement>) => void;
     readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+    readonly onPointerDownCapture: (event: PointerEvent<HTMLElement>) => void;
   };
 }
 
 const isInside = (ref: RefObject<HTMLElement | null>, target: EventTarget | null): boolean =>
   target instanceof Node && ref.current?.contains(target) === true;
 
-/** 세그먼트에 포커스가 새로 들어오면 달력을 연다. 포커스는 칸에 그대로 둔다(ADR 0045). */
+/** 세그먼트에 포커스가 새로 들어오거나 닫힌 입력 칸을 누르면 달력을 연다. 포커스는 칸에 그대로 둔다(ADR 0045). */
 export function useOpenOnFocus({
   state,
   groupRef,
@@ -58,6 +60,11 @@ export function useOpenOnFocus({
     return () => document.removeEventListener("focusin", clear);
   }, [state.isOpen, popoverRef]);
 
+  const openInField = (): void => {
+    setFieldMode(true);
+    state.setOpen(true);
+  };
+
   return {
     fieldMode,
     openCalendar: () => {
@@ -77,8 +84,15 @@ export function useOpenOnFocus({
         if (isInside(groupRef, event.relatedTarget) || isInside(popoverRef, event.relatedTarget)) {
           return;
         }
-        setFieldMode(true);
-        state.setOpen(true);
+        openInField();
+      },
+      // 포커스가 이미 칸에 있으면(Esc·날짜 선택 뒤) focus 이벤트가 없어 누름으로 연다. 칸의 press 처리가 전파를 막아 capture로 받는다.
+      // 포커스가 밖에 있으면 onFocus에 맡긴다. 포커스보다 먼저 열면 닫힐 때 포커스를 바깥으로 돌려준다.
+      onPointerDownCapture: (event) => {
+        if (!enabled || state.isOpen || event.button !== 0) return;
+        if (!isInside(groupRef, document.activeElement)) return;
+        if ((event.target as Element).closest("button")) return;
+        openInField();
       },
       onBlur: (event) => {
         // relatedTarget이 없으면(바깥 빈 곳 클릭, 창 전환) 바깥 클릭 처리에 맡긴다.
