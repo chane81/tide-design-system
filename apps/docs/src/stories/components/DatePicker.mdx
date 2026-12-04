@@ -86,6 +86,7 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 
 - 문구 언어는 DatePicker `locale`을 따릅니다. 한국어(`ko`)가 아니면 영어 문구입니다. 경계 날짜는 `format`대로 적습니다.
 - Field `error`를 주면 그 문구가 기본 문구 대신 보입니다. 「주말은 배송하지 않습니다」처럼 이유를 더 알려 주려면 `error`를 씁니다.
+- Field `noDefaultError`를 주면 기본 문구를 보이지 않습니다. 오류 상태(빨간 테두리)는 남습니다.
 - Field 밖에 둔 DatePicker는 오류 상태만 보이고 문구는 없습니다.
 - `required`인데 비운 채 제출했을 때는 기본 문구가 없습니다. Field `error`로 적어 주세요.
 
@@ -141,6 +142,43 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 
 <Canvas of={DatePickerStories.InForm} />
 
+### react-hook-form·zod와 함께 쓰기
+
+`Controller`로 묶고 `value`·`onValueChange`·`ref`를 잇습니다. 값은 ISO 문자열이라 zod에서 `z.string()`으로 받고, 비었을 때는 `null`입니다. zod 문구는 Field `error`로 주고, Field에 `noDefaultError`를 줘 DatePicker 기본 문구를 끕니다.
+
+```tsx
+<Controller
+  control={control}
+  name="visit"
+  render={({ field, fieldState }) => (
+    <Field label="방문일" error={fieldState.error?.message} noDefaultError required>
+      <DatePicker
+        ref={field.ref}
+        value={field.value}
+        onValueChange={field.onChange}
+        min="2026-12-07"
+        isDateUnavailable="weekend"
+      />
+    </Field>
+  )}
+/>
+```
+
+react-hook-form `mode`에 따라 보이는 문구가 다릅니다(막힌 날을 치고 칸을 떠났을 때).
+
+| `mode`             | 제출 전                                               | 제출 뒤                               |
+| ------------------ | ----------------------------------------------------- | ------------------------------------- |
+| `onSubmit`(기본값) | zod 오류가 아직 없어 DatePicker 기본 문구가 보입니다  | zod 문구. 값을 바꾸면 다시 검사합니다 |
+| `onChange`         | 날짜가 완성될 때마다 zod가 검사해 zod 문구가 보입니다 | zod 문구                              |
+
+- 기본값 `onSubmit`에서는 제출 전에 기본 문구, 제출 뒤에 zod 문구로 문구가 바뀌므로 `noDefaultError`를 권합니다. 꺼도 빨간 테두리와 `aria-invalid`는 남습니다.
+- 달력의 `min`·`max`·`isDateUnavailable`와 zod 규칙을 함께 적습니다. 달력 규칙은 고르는 것만 막고, 막힌 날을 쳐 넣으면 그 값이 `onValueChange`로 앱에 갑니다. 제출을 막는 것은 zod 규칙입니다.
+- `<form noValidate>`를 줍니다. 없으면 막힌 날이나 `required` 빈 값에서 브라우저 검증이 제출을 먼저 막아 zod가 돌지 않습니다.
+- 제출이 실패하면 react-hook-form이 `ref.focus()`를 부르고, DatePicker는 첫 칸으로 포커스를 옮깁니다.
+- zod에서 요일을 볼 때 `new Date(value).getDay()`는 시간대에 따라 하루 밀립니다. 날짜만 있는 ISO 문자열은 UTC 자정으로 읽히므로 `getUTCDay()`를 씁니다.
+
+<Canvas of={DatePickerStories.WithReactHookForm} />
+
 ## 접근성
 
 ### 기본 제공
@@ -190,11 +228,11 @@ DatePicker는 안에서 `locale`로 언어를 정하므로 앱 바깥에 둔 Rea
 ### 앱이 할 일
 
 - Field 안에 두거나, Field 없이 쓰면 `aria-label`로 이름을 줍니다.
-- 필수 입력 메시지는 Field `error`로 보여 줍니다. 막힌 날·범위 밖 날짜는 Field 안이면 기본 문구가 보이고, 더 구체적인 이유는 `error`로 바꿔 줍니다. Field 밖에 두면 문구가 없으므로 따로 알립니다.
+- 필수 입력 메시지는 Field `error`로 보여 줍니다. 막힌 날·범위 밖 날짜는 Field 안이면 기본 문구가 보이고, 더 구체적인 이유는 `error`로 바꿔 줍니다. 폼 라이브러리가 문구를 모두 맡으면 Field `noDefaultError`로 기본 문구를 끕니다. Field 밖에 두면 문구가 없으므로 따로 알립니다.
 - 앱이 쓰는 언어가 정해져 있으면 번들을 줄일 수 있습니다. React Aria는 30여 개 언어의 문구를 함께 싣습니다. `@react-aria/optimize-locales-plugin`으로 쓰는 언어만 남깁니다. 설정은 [React Aria 프레임워크 설정 문서](https://react-aria.adobe.com/frameworks)를 봅니다.
 
 ## Props
 
-client Component입니다. 나머지 props와 `ref`는 루트 `group` `<div>`에 갑니다. `className`은 기본 class 뒤에 붙어 충돌하면 이깁니다. 상태는 `data-invalid`·`data-disabled`·`data-open`(루트), `data-placeholder`(빈 칸)로 노출합니다.
+client Component입니다. 나머지 props와 `ref`는 루트 `group` `<div>`에 갑니다. `ref.focus()`는 첫 칸으로 포커스를 옮깁니다. `className`은 기본 class 뒤에 붙어 충돌하면 이깁니다. 상태는 `data-invalid`·`data-disabled`·`data-open`(루트), `data-placeholder`(빈 칸)로 노출합니다.
 
 <ArgTypes of={DatePickerStories} />

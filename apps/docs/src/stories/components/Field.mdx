@@ -36,7 +36,7 @@ import * as FieldStories from "./Field.stories";
 
 오류가 없을 때 `error`에 `undefined`를 주면 오류 상태가 풀립니다. 메시지를 둔 채 상태만 바꾸려면 `invalid`를 씁니다.
 
-안쪽 입력이 기본 오류 문구를 줄 수 있습니다(DatePicker의 막힌 날·범위 밖 입력 등). `error`가 없으면 그 문구가 같은 자리에 보이고, `error`를 주면 앱 문구가 이깁니다.
+안쪽 입력이 기본 오류 문구를 줄 수 있습니다(DatePicker의 막힌 날·범위 밖 입력 등). `error`가 없으면 그 문구가 같은 자리에 보이고, `error`를 주면 앱 문구가 이깁니다. 폼 라이브러리처럼 문구를 앱이 모두 맡으면 `noDefaultError`로 기본 문구를 끕니다. 입력의 오류 상태는 남습니다.
 
 <Canvas of={FieldStories.Validation} />
 

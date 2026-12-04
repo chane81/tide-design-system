@@ -1,3 +1,4 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Button,
@@ -9,7 +10,9 @@ import {
   type DateUnavailableInfo,
 } from "@tide-design/components";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
 
 import { inField } from "../../libs/inField";
 
@@ -396,5 +399,174 @@ export const InForm: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "예약" }));
     await expect(canvas.getByText("제출한 값: checkIn=2026-12-24")).toBeInTheDocument();
+  },
+};
+
+const visitMin = "2026-12-07";
+
+// 날짜만 있는 ISO 문자열은 UTC 자정으로 읽히므로 getUTCDay로 요일을 본다.
+const isWeekendIso = (value: string): boolean => [0, 6].includes(new Date(value).getUTCDay());
+
+const visitSchema = z.object({
+  visit: z
+    .string()
+    .nullable()
+    .refine((value) => value !== null, { error: "방문일을 고르세요.", abort: true })
+    .refine((value) => value === null || value >= visitMin, {
+      error: "12월 7일부터 예약할 수 있습니다.",
+    })
+    .refine((value) => value === null || !isWeekendIso(value), {
+      error: "주말은 예약할 수 없습니다.",
+    }),
+});
+
+const reactHookFormCode = `import { zodResolver } from "@hookform/resolvers/zod";
+import { Button, DatePicker, Field } from "@tide-design/components";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+
+const visitMin = "2026-12-07";
+const isWeekendIso = (value: string) => [0, 6].includes(new Date(value).getUTCDay());
+
+const schema = z.object({
+  visit: z
+    .string()
+    .nullable()
+    .refine((value) => value !== null, { error: "방문일을 고르세요.", abort: true })
+    .refine((value) => value === null || value >= visitMin, {
+      error: "12월 7일부터 예약할 수 있습니다.",
+    })
+    .refine((value) => value === null || !isWeekendIso(value), {
+      error: "주말은 예약할 수 없습니다.",
+    }),
+});
+
+export function Example() {
+  const [submitted, setSubmitted] = useState("아직 없음");
+  const { control, handleSubmit } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { visit: null },
+  });
+
+  return (
+    // 브라우저 검증이 막힌 날 제출을 먼저 막지 않게 noValidate를 준다.
+    <form noValidate onSubmit={handleSubmit((data) => setSubmitted(data.visit ?? ""))}>
+      <Controller
+        control={control}
+        name="visit"
+        render={({ field, fieldState }) => (
+          <Field label="방문일" error={fieldState.error?.message} noDefaultError required>
+            <DatePicker
+              ref={field.ref}
+              value={field.value}
+              onValueChange={field.onChange}
+              min={visitMin}
+              isDateUnavailable="weekend"
+            />
+          </Field>
+        )}
+      />
+      <Button type="submit">예약</Button>
+      <output>제출한 값: {submitted}</output>
+    </form>
+  );
+}`;
+
+/**
+ * react-hook-form·zod: `Controller`로 묶고 zod 문구를 Field `error`로 준다. `noDefaultError`로 DatePicker 기본 문구를 끈다.
+ * 달력의 `min`·`isDateUnavailable`와 zod 규칙을 같게 둔다. 제출이 실패하면 react-hook-form이 `ref.focus()`로 첫 칸에 포커스한다.
+ */
+export const WithReactHookForm: Story = {
+  name: "react-hook-form·zod",
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: reactHookFormCode, language: "tsx" } },
+  },
+  render: function WithReactHookForm() {
+    const [submitted, setSubmitted] = useState("아직 없음");
+    const { control, handleSubmit } = useForm({
+      resolver: zodResolver(visitSchema),
+      defaultValues: { visit: null },
+    });
+
+    return (
+      <form
+        noValidate
+        className="flex w-64 flex-col items-start gap-3"
+        onSubmit={handleSubmit((data) => setSubmitted(data.visit ?? ""))}
+      >
+        <Controller
+          control={control}
+          name="visit"
+          render={({ field, fieldState }) => (
+            <Field
+              label="방문일"
+              description="평일만 예약합니다."
+              error={fieldState.error?.message}
+              noDefaultError
+              required
+              className="w-full"
+            >
+              <DatePicker
+                ref={field.ref}
+                value={field.value}
+                onValueChange={field.onChange}
+                min={visitMin}
+                isDateUnavailable="weekend"
+              />
+            </Field>
+          )}
+        />
+        <Button type="submit">예약</Button>
+        <output className="text-body-sm text-muted">제출한 값: {submitted}</output>
+      </form>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const group = canvas.getByRole("group", { name: "방문일" });
+    const segment = (name: string): HTMLElement =>
+      within(group).getByRole("spinbutton", { name: new RegExp(`^${name},`) });
+    const submit = async (): Promise<void> => {
+      await userEvent.click(canvas.getByRole("button", { name: "예약" }));
+    };
+    const closeCalendar = async (): Promise<void> => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    };
+
+    // (a) 비운 채 제출: zod 필수 문구, 포커스는 첫 칸
+    await submit();
+    await expect(await canvas.findByText("방문일을 고르세요.")).toBeVisible();
+    await waitFor(() => expect(segment("년")).toHaveFocus());
+    await closeCalendar();
+
+    // (b) 토요일(12월 12일)을 쳐서 넣고 제출: zod 주말 문구만, Tide 기본 문구는 없다
+    for (const [name, digits] of [
+      ["년", "2026"],
+      ["월", "12"],
+      ["일", "12"],
+    ] as const) {
+      await userEvent.click(segment(name));
+      await userEvent.keyboard(digits);
+    }
+    await closeCalendar();
+    await waitFor(() => expect(group).toHaveTextContent("2026-12-12"));
+    await submit();
+    await expect(await canvas.findByText("주말은 예약할 수 없습니다.")).toBeVisible();
+    await expect(canvas.queryByText("선택한 날짜를 사용할 수 없습니다.")).toBeNull();
+    await expect(group).toHaveAttribute("data-invalid", "");
+    await waitFor(() => expect(segment("년")).toHaveFocus());
+    await closeCalendar();
+
+    // (c) 평일(12월 14일 월요일)로 고치고 제출: ISO 값이 보인다
+    await userEvent.click(segment("일"));
+    await userEvent.keyboard("14");
+    await closeCalendar();
+    await submit();
+    await expect(await canvas.findByText("제출한 값: 2026-12-14")).toBeVisible();
+    await expect(canvas.queryByText("주말은 예약할 수 없습니다.")).toBeNull();
   },
 };
