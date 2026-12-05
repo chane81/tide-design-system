@@ -58,3 +58,16 @@ pnpm changeset --empty  # 바꿨지만 릴리스가 필요 없을 때(테스트,
 4. publish가 실제로 일어났으면 문서 사이트(`tds.lakegreen.net`) 배포를 요청하고, Dokploy에서 배포가 끝날 때까지 기다린다(실패하거나 15분 안에 끝나지 않으면 job이 실패한다). Dokploy는 그 시점의 main을 받아 `apps/docs/Dockerfile`로 빌드한다(ADR 0020). Storybook만 오른 Version PR을 머지했을 때는 npm publish 없이 문서만 배포하고, 성공하면 tag `@tide-design/docs@0.1.0`을 만든다(GitHub Release는 없다). 아직 릴리스하지 않은 TDS changeset이 main에 남아 있으면 Storybook만으로는 배포하지 않는다. 문서 배포가 실패해도 npm 릴리스는 그대로 둔다. Actions에서 Release workflow를 수동 실행(workflow_dispatch)하면 문서 배포만 다시 한다.
 
 prerelease dist-tag(`next`, `canary`)는 v0에서 쓰지 않는다.
+
+## publish가 실패하면
+
+Version PR을 머지한 뒤 릴리스 workflow가 실패하면 원인이 코드인지부터 가른다.
+
+| 원인                                                                                     | 할 일                                                                                                                                 |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 코드가 아니다: 다시 돌리면 통과하는 실패, 네트워크·npm 레지스트리 오류, secret·권한 설정 | 같은 실행을 다시 돌린다(`gh run rerun <run-id> --failed` 또는 Actions의 「Re-run failed jobs」). 설정이 원인이면 고친 뒤 다시 돌린다. |
+| 코드다: 다시 돌려도 같은 테스트·빌드가 실패한다                                          | 고치는 PR에 **patch** changeset을 넣는다. 머지하면 Version PR이 다시 생기고, 그것을 머지해 다음 patch 버전으로 배포한다.              |
+
+- 코드를 고치는 이 PR에는 `pnpm changeset --empty`를 쓰지 않는다. main에 empty changeset만 남으면 릴리스 workflow가 할 일이 없다고 보고 publish를 건너뛴다.
+- 배포하지 못한 버전은 건너뛴다. patch changeset 요약에 「0.6.0은 배포에 실패해 npm에 없다. 그 변경은 이 버전에 들어 있다.」처럼 적는다.
+- Release workflow 수동 실행(workflow_dispatch)은 문서 배포만 다시 하므로 publish를 다시 하는 데 쓰지 않는다.
