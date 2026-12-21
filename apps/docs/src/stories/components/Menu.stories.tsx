@@ -86,8 +86,8 @@ export const Basic: Story = {
 /** 아이콘만 있는 트리거. 트리거 이름(aria-label)이 목록의 이름이 된다. */
 export const IconTrigger: Story = {
   name: "IconButton 트리거",
-  render: () => (
-    <Menu>
+  render: (args) => (
+    <Menu {...args}>
       <MenuTrigger
         render={
           <IconButton aria-label="더보기" variant="ghost" color="neutral">
@@ -110,8 +110,8 @@ export const IconTrigger: Story = {
 /** 묶음과 비활성 항목. 묶음 사이에 구분선이 그려지고, 비활성 항목은 키보드 위치가 건너뛴다. */
 export const Sections: Story = {
   name: "묶음과 비활성 항목",
-  render: () => (
-    <Menu>
+  render: (args) => (
+    <Menu {...args}>
       <MenuTrigger render={<Button variant="outline" />}>보기</MenuTrigger>
       <MenuContent>
         <MenuSection heading="정렬">
@@ -133,9 +133,41 @@ export const Sections: Story = {
   },
 };
 
+// 자동 코드로 사용법이 드러나지 않아 따로 적는다. 아래 render와 props·값을 맞춘다.
+const actionsCode = `import { Button, Menu, MenuContent, MenuItem, MenuTrigger } from "@tide-design/components";
+import { ArrowUpDownIcon } from "@tide-design/icons";
+import { useState } from "react";
+
+export function Example() {
+  const [last, setLast] = useState("없음");
+
+  return (
+    <>
+      <Menu>
+        <MenuTrigger render={<Button variant="subtle" />}>
+          <ArrowUpDownIcon />
+          정렬 바꾸기
+        </MenuTrigger>
+        <MenuContent placement="top start">
+          {["최신순", "오래된순", "이름순"].map((label) => (
+            <MenuItem key={label} onClick={() => setLast(label)}>
+              {label}
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
+      <output>마지막 실행: {last}</output>
+    </>
+  );
+}`;
+
 /** 실행 결과를 화면에 보이고, 위쪽(`top start`)에 띄운다. */
 export const Actions: Story = {
   name: "실행과 위치",
+  parameters: {
+    controls: { disable: true },
+    docs: { source: { code: actionsCode, language: "tsx" } },
+  },
   render: function Actions() {
     const [last, setLast] = useState("없음");
 
@@ -166,8 +198,8 @@ export const Actions: Story = {
 /** Do: 지금 대상에 할 수 있는 동작을 짧은 동사로 둔다. */
 export const DoActions: Story = {
   name: "Do: 동작 목록",
-  render: () => (
-    <Menu>
+  render: (args) => (
+    <Menu {...args}>
       <MenuTrigger render={<Button variant="ghost" color="neutral" />}>댓글 동작</MenuTrigger>
       <MenuContent>
         <MenuItem>수정</MenuItem>
@@ -184,8 +216,8 @@ export const DoActions: Story = {
 /** Don't: 폼 값 하나를 고르는 데 Menu를 쓴다. 고른 값이 보이고 폼에 들어가는 Select를 쓴다. */
 export const DontSelectValue: Story = {
   name: "Don't: 값 고르기",
-  render: () => (
-    <Menu>
+  render: (args) => (
+    <Menu {...args}>
       <MenuTrigger render={<Button variant="outline" color="neutral" />}>국가: 한국</MenuTrigger>
       <MenuContent>
         <MenuItem>한국</MenuItem>
