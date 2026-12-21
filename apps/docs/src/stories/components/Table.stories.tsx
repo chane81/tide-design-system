@@ -23,6 +23,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// 하위 Component의 조합이 사용법이라 모든 예시가 렌더된 JSX를 보인다(source.type "dynamic").
+
 const members = [
   { name: "김하늘", role: "관리자", joined: "2026-03-02" },
   { name: "이바다", role: "편집자", joined: "2026-05-18" },
@@ -32,8 +34,9 @@ const members = [
 /** 기본: 머리 행과 본문 행. 본문 행에 마우스를 올리면 배경이 짧게 바뀐다. */
 export const Basic: Story = {
   name: "기본",
-  render: (args) => (
-    <Table {...args}>
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  render: () => (
+    <Table>
       <caption className="sr-only">팀 구성원</caption>
       <TableHead>
         <TableRow>
@@ -64,6 +67,7 @@ const invoices = [
 /** 숫자 열: tabular-nums와 text-end로 자릿수를 맞춘다. 머리 칸도 같은 쪽으로 맞춘다. */
 export const Numeric: Story = {
   name: "숫자 열",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Table className="max-w-md">
       <caption className="sr-only">월별 사용량</caption>
@@ -90,6 +94,7 @@ export const Numeric: Story = {
 /** 행 머리: 본문 행의 첫 칸이 그 행의 이름이면 TableHeaderCell에 scope="row"를 준다. */
 export const RowHeaders: Story = {
   name: '행 머리(scope="row")',
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Table className="max-w-md">
       <caption className="sr-only">요금제 비교</caption>
@@ -119,6 +124,7 @@ export const RowHeaders: Story = {
 /** Card 안에서: 보이는 제목을 caption으로 두고, 좁은 화면에서는 가로로 스크롤한다. */
 export const InCard: Story = {
   name: "Card 안에서, 가로 스크롤",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Card className="max-w-sm p-0">
       {/* 스크롤 영역은 키보드로도 스크롤할 수 있게 tabIndex와 이름을 준다(axe scrollable-region-focusable). */}
@@ -160,6 +166,7 @@ export const InCard: Story = {
 /** Do: 표에 이름(caption)을 붙이고 머리 칸을 TableHeaderCell로 둔다. */
 export const DoCaption: Story = {
   name: "Do: 이름과 머리 칸을 둔다",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Table className="max-w-sm">
       <caption className="pb-2 text-start text-label-md">운영 시간</caption>
@@ -186,6 +193,7 @@ export const DoCaption: Story = {
 /** Don't: 데이터가 아닌 화면 배치(이름표와 값 나란히 놓기)에 표를 쓴다. */
 export const DontLayout: Story = {
   name: "Don't: 배치에 표를 쓴다",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Table className="max-w-sm">
       <TableBody>
