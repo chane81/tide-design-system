@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import {
   Button,
   IconButton,
@@ -14,6 +14,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 // 열린 상태의 a11y를 보려고 story마다 play에서 트리거에 키보드 포커스를 줘서 연다.
 // React Aria는 마지막 입력이 키보드일 때만 포커스로 연다. play는 Docs 페이지에서 돌지 않는다.
+// 감싸는 요소는 예시 코드에 나오지 않게 decorator에 둔다. 상태가 없는 비교 예시는 렌더된 JSX를 보인다(source.type "dynamic").
 
 const meta = {
   title: "Component/Tooltip",
@@ -29,6 +30,12 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+const inRow: Decorator = (Story) => (
+  <div className="flex flex-wrap gap-3 p-8">
+    <Story />
+  </div>
+);
 
 /** 이름으로 찾은 트리거에 키보드 포커스를 줘서 연다. 설명은 바로 나타난다. */
 async function open(canvasElement: HTMLElement, name: string): Promise<void> {
@@ -72,8 +79,8 @@ export const Basic: Story = {
 /** Button 트리거에 단축키를 알린다. */
 export const ButtonTrigger: Story = {
   name: "Button 트리거",
-  render: () => (
-    <Tooltip>
+  render: (args) => (
+    <Tooltip {...args}>
       <TooltipTrigger render={<Button variant="outline" />}>저장</TooltipTrigger>
       <TooltipContent>Ctrl+S로도 저장합니다</TooltipContent>
     </Tooltip>
@@ -86,8 +93,10 @@ export const ButtonTrigger: Story = {
 /** 네 방향. 기본은 위(`top`)이고 공간이 모자라면 반대쪽으로 뒤집힌다. */
 export const Placement: Story = {
   name: "위치",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
+  decorators: [inRow],
   render: () => (
-    <div className="flex flex-wrap gap-3 p-8">
+    <>
       {(["top", "bottom", "left", "right"] as const).map((placement) => (
         <Tooltip key={placement}>
           <TooltipTrigger render={<Button variant="outline" size="sm" />}>
@@ -96,7 +105,7 @@ export const Placement: Story = {
           <TooltipContent placement={placement}>{placement} 쪽 설명</TooltipContent>
         </Tooltip>
       ))}
-    </div>
+    </>
   ),
   play: async ({ canvasElement }) => {
     await open(canvasElement, "bottom");
@@ -106,6 +115,7 @@ export const Placement: Story = {
 /** Popover 안의 트리거. Tooltip은 `z-tooltip`이라 Popover 위에 그려지고, Esc는 Tooltip부터 닫는다. */
 export const InPopover: Story = {
   name: "Popover 위",
+  parameters: { controls: { disable: true }, docs: { source: { type: "dynamic" } } },
   render: () => (
     <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>보기 설정</PopoverTrigger>
@@ -135,8 +145,8 @@ export const InPopover: Story = {
 /** Do: 아이콘 버튼의 동작을 짧은 한 줄로 설명한다. */
 export const DoShortHint: Story = {
   name: "Do: 짧은 한 줄",
-  render: () => (
-    <Tooltip>
+  render: (args) => (
+    <Tooltip {...args}>
       <TooltipTrigger
         render={
           <IconButton aria-label="설정" variant="ghost" color="neutral">
@@ -155,8 +165,8 @@ export const DoShortHint: Story = {
 /** Don't: 꼭 알아야 하는 내용이나 긴 안내를 Tooltip에만 둔다. 터치 기기에서는 보이지 않는다. 화면에 쓰거나 Popover를 쓴다. */
 export const DontEssentialInfo: Story = {
   name: "Don't: 꼭 필요한 안내",
-  render: () => (
-    <Tooltip>
+  render: (args) => (
+    <Tooltip {...args}>
       <TooltipTrigger render={<Button color="danger" />}>계정 삭제</TooltipTrigger>
       <TooltipContent>
         삭제하면 30일 뒤 모든 문서가 지워지고 되돌릴 수 없습니다. 팀 문서는 먼저 다른 사람에게
