@@ -1,6 +1,6 @@
 # 09. NumberFormatInput 폼 제출 값
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 04, 05
 
@@ -23,3 +23,13 @@ Blocked by: 04, 05
 ## Comments
 
 - 2026-11-30 사용자 결정: 폼 제출 때 숫자 값도 보낸다. NumberFormatInput 첫 PR에는 넣지 않고 이 티켓에서 다룬다. 함께 정한 것: `mask` 이름 유지, 서울 `02`용 함수형 `mask`는 이번에 제외, 기본값은 음수 막기·소수 자릿수 제한 없음.
+- 2026-12-21 구현 결과:
+  - `name`이 있으면 숨은 `<input type="hidden">` 하나에 포맷을 뺀 값을 넣고, 화면 칸에서는 `name`을 뺀다. 같은 이름이 두 번 가지 않는다. 화면 칸은 `required` 검사만 맡는다(hidden은 제약 검사 대상이 아니다).
+  - 숫자 모드는 `digits`를 보낸다. `value`(Number)를 문자열로 바꾸면 큰 자릿수가 지수 표기(`1e+21`)가 되거나 정밀도를 잃고, `fixedDecimalPlaces`로 채운 자리(`7.00`)도 사라지기 때문이다. 치는 중인 글자는 정리한다: 숫자가 없으면(`-`, `.`) 빈 글자, 끝의 `.`은 뺀다(`1.` → `1`), 앞의 `.`은 `0.`으로 채운다. 소수점은 locale과 상관없이 `.`.
+  - 패턴 모드는 `digits`를 그대로 보낸다(앞자리 0 유지). 틀을 다 채웠는지는 검사하지 않는다.
+  - 화면 글자는 함께 보내지 않는다. 필요한 앱은 `onValueChange`의 `formattedValue`를 쓴다. 새 prop은 없고 기존 `name`에 JSDoc만 더했다.
+  - `disabled`는 `useFieldControl`로 Field 값까지 받아 hidden에도 준다. `form` 속성도 hidden에 넘긴다.
+  - 폼 reset: 이전에는 React 제어 칸이라 reset해도 값이 그대로였다. 폼의 `reset` 이벤트에서 처음 값(마운트 때 `value ?? defaultValue`)으로 되돌리고 `onValueChange`로 알린다. DatePicker·Select(React Aria)와 같은 동작이다.
+  - 테스트: `NumberFormatInput.form.test.tsx`(FormData로 숫자·패턴 모드, 치는 중인 글자, locale 소수점, 큰 자릿수, 제어 입력, 빈 칸, `form` 속성, disabled·Field disabled, 비제어 + reset, required).
+  - changeset은 `@tide-design/components` minor. 1.0 전이라 호환되지 않는 변경을 minor로 올리는 기존 관례(CHANGELOG 「호환되지 않는 변경 (minor)」)를 따랐다.
+  - 판단 보류: `-`만 친 칸은 화면 글자가 있어 `required`를 통과하지만 빈 글자를 보낸다. 기본 동작으로 막을지(예: 숫자가 없으면 `setCustomValidity`)는 사용자가 정한다.
