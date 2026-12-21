@@ -57,6 +57,7 @@ import * as NumberFormatInputStories from "./NumberFormatInput.stories";
 - 패턴 모드는 `digits`를 그대로 보내 앞자리 0이 남습니다. 틀을 다 채웠는지는 검사하지 않습니다.
 - 화면 글자가 필요하면 `onValueChange`의 `formattedValue`를 씁니다.
 - `form` 속성, `disabled`(Field 포함), `required`가 함께 동작합니다. `required`는 화면 칸이 검사합니다.
+- `required` 칸에 `-`처럼 글자는 있지만 제출 값이 비면 빈 칸처럼 제출을 막고, 브라우저의 값 없음 문구를 보여 줍니다. 숫자를 치면 풀립니다. Field 오류 상태는 바꾸지 않습니다.
 - 폼을 reset하면 처음 값(`value ?? defaultValue`)으로 돌아가고 `onValueChange`로 알립니다.
 
 ### 숫자 모드 옵션
