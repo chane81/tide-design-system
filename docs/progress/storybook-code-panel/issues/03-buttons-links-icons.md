@@ -56,3 +56,9 @@ Icons의 수에는 `Search`가 들어 있지 않다. 예상 작업량: 중간.
   - play 테스트는 네 파일에 없다. a11y 설정은 바꾸지 않았다. 원래 검사를 끈 Button Don't(아이콘만)만 그대로 꺼져 있다.
   - 확인 못 함: dark Theme와 hover·포커스 상태의 픽셀, Controls 입력칸을 직접 조작하기(채널로 대신했다), 실제 스크린리더, Chromium 밖의 브라우저, 복사한 코드를 별도 앱에서 실행하기.
   - 판단 보류: 아이콘 크기·선 두께·이름 있는 아이콘의 코드에는 inline style이 남는다. 티켓대로 안쪽 배치 요소는 두었는데, 문서 앱 전용 배치라 따라 쓸 코드로는 군더더기다. class로 바꿀지, 예시 코드에서 뺄지 정해 주세요.
+- 2026-12-22 사용자 결정: 아이콘 예시 코드에서 문서용 inline style을 뺀다 (에이전트)
+  - 최신 main(`b548379`, 묶음 04·06~10 머지 뒤)으로 rebase했다. 충돌은 없었다.
+  - 크기·선 두께: inline style은 아이콘마다 붙는 칸(`div`·`span`)에 있어 decorator로 옮길 수 없다. 그래서 기준 4번처럼 코드를 따로 적었다. 코드에는 아이콘만 남기고(`PlusIcon size` 4개, `SearchIcon`과 `strokeWidth={2}`), 크기 글자와 설명 글자는 확인용이라 뺐다. render는 그대로라 화면에는 칸과 글자가 남는다.
+  - 이름 있는 아이콘: `<p style>`을 decorator로 옮기고 render를 Fragment로 두었다(기준 3번 유지). 코드에는 `<CircleCheckIcon aria-label="완료" />`와 `배포 작업`만 나온다. DOM은 고치기 전과 같다.
+  - 확인(Chromium, rebase 뒤 고치기 전후 빌드본): 아이콘 5개 모두 픽셀과 DOM이 같다. Code 탭과 "Show code"가 같고, 빌드본과 dev의 코드도 같다. 따로 적은 2개는 적은 문자열 그대로 나온다. 화면에 나온 코드를 임시 `.tsx`로 옮겨 typecheck를 통과했고, 임시 파일은 지웠다. 이 두 예시에는 이름이 필요한 요소가 없다(장식용 아이콘).
+  - Button·IconButton·Link 스토리는 이번에 바꾸지 않았다.
