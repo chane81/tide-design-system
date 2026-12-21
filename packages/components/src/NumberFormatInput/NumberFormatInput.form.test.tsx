@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from "react";
+import { createRef, useState, type ReactElement, type ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -224,5 +224,75 @@ describe("폼 연결", () => {
     await userEvent.keyboard("12");
     await page.getByRole("button", { name: "보내기" }).click();
     expect(onSubmit).toHaveBeenLastCalledWith({ amount: "12" });
+  });
+});
+
+describe("제출 값이 빈 required 칸", () => {
+  const input = () => textbox().element() as HTMLInputElement;
+  const browserMessage = (): string => {
+    const probe = document.createElement("input");
+    probe.required = true;
+
+    return probe.validationMessage;
+  };
+
+  test("`-`만 친 required 칸은 브라우저의 값 없음 문구로 막고, 숫자를 치면 풀린다", async () => {
+    const onSubmit = vi.fn();
+    await render(
+      <SubmitForm onSubmit={onSubmit}>
+        <Field label="금액" required>
+          <NumberFormatInput name="amount" allowNegative />
+        </Field>
+      </SubmitForm>,
+    );
+    await userEvent.click(textbox());
+    await userEvent.keyboard("-");
+    await expect.element(textbox()).toHaveValue("-");
+    expect(submitted()).toEqual([""]);
+    expect(input().checkValidity()).toBe(false);
+    expect(input().validationMessage).toBe(browserMessage());
+    expect(input().validationMessage).not.toBe("");
+    await page.getByRole("button", { name: "보내기" }).click();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.click(textbox());
+    await userEvent.keyboard("{End}1");
+    await expect.element(textbox()).toHaveValue("-1");
+    expect(input().checkValidity()).toBe(true);
+    await page.getByRole("button", { name: "보내기" }).click();
+    expect(onSubmit).toHaveBeenLastCalledWith({ amount: "-1" });
+
+    await userEvent.click(textbox());
+    await userEvent.keyboard("{End}{Backspace}");
+    await expect.element(textbox()).toHaveValue("-");
+    expect(input().checkValidity()).toBe(false);
+  });
+
+  test("required가 아니면 `-`만 친 칸도 막지 않고 빈 글자를 보낸다", async () => {
+    const onSubmit = vi.fn();
+    await render(
+      <SubmitForm onSubmit={onSubmit}>
+        <NumberFormatInput aria-label="금액" name="amount" allowNegative />
+      </SubmitForm>,
+    );
+    await userEvent.click(textbox());
+    await userEvent.keyboard("-");
+    expect(input().checkValidity()).toBe(true);
+    await page.getByRole("button", { name: "보내기" }).click();
+    expect(onSubmit).toHaveBeenLastCalledWith({ amount: "" });
+  });
+
+  test("앱이 ref로 건 setCustomValidity는 입력해도 지우지 않는다", async () => {
+    const ref = createRef<HTMLInputElement>();
+    await render(
+      <SubmitForm>
+        <NumberFormatInput ref={ref} aria-label="금액" name="amount" required allowNegative />
+      </SubmitForm>,
+    );
+    ref.current?.setCustomValidity("서버 오류");
+    await userEvent.click(textbox());
+    await userEvent.keyboard("12");
+    await expect.element(textbox()).toHaveValue("12");
+    expect(input().validationMessage).toBe("서버 오류");
   });
 });

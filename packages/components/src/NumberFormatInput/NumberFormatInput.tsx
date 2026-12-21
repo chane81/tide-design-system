@@ -6,6 +6,7 @@ import { mergeRefs } from "react-aria";
 import type { InputSize } from "../_internal/constants/inputClass";
 import { useFieldControl } from "../_internal/hooks/useFieldControl";
 import { Input } from "../Input/Input";
+import { useEmptyValueValidity } from "./hooks/useEmptyValueValidity";
 import { useFormReset } from "./hooks/useFormReset";
 import { useNumberText } from "./hooks/useNumberText";
 import { createInputGuard } from "./libs/inputGuard";
@@ -135,7 +136,11 @@ export function NumberFormatInput({
     [ref, maskitoRef],
   );
   useFormReset(inputRef, props.form, text.reset);
-  const { disabled } = useFieldControl({ disabled: props.disabled });
+  const { disabled, required } = useFieldControl({
+    disabled: props.disabled,
+    required: props.required,
+  });
+  useEmptyValueValidity(inputRef, Boolean(required) && text.text !== "" && text.formValue === "");
   // WebKit은 코드로 값을 바꿔 커서가 끝으로 가도 selectionchange를 보내지 않는다.
   useLayoutEffect(() => {
     const element = inputRef.current;
