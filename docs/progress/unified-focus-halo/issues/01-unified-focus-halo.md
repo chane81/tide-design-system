@@ -1,6 +1,6 @@
 # 01: `focus-ring`·`focus-field`를 간격 없는 3px halo로 바꾸기
 
-Status: ready-for-human
+Status: resolved
 
 ## What to build
 
@@ -13,7 +13,7 @@ Status: ready-for-human
 - [x] components: Checkbox·Radio는 `focus-field`, Button·IconButton은 outline만 `focus-field`, forced-colors adjust를 끈 요소는 halo 변수(accent subtle-border, danger subtle)를 `Highlight`로
 - [x] 문서: Shape·Color·Component MDX, GLOSSARY, 접근성 기준, ADR 0023·0026 덧붙임
 - [x] 테스트: utility CSS, Token 값, 오류 입력창 포커스, forced-colors 투명 outline, Component별 포커스 표시
-- [ ] PR 리뷰(PR #74 머지 뒤 base를 main으로)
+- [x] PR 리뷰 (PR #75)
 
 ## 판단한 곳
 
@@ -24,3 +24,7 @@ Status: ready-for-human
 - `focus-ring`·`focus-field`는 tailwind-merge 설정에 등록하지 않았다. Component가 variant별로 하나만 붙여 충돌하지 않는다.
 - 입력창처럼 `data-color`가 없는 요소는 조상의 `data-color`를 물려받는다(CSS 변수 상속). 색 있는 Alert·Card 안 입력창은 그 색으로 포커스된다.
 - neutral halo(gray-200 / gray-800)는 표면 대비 light 1.43, dark 1.74(raised 1.21)로 다른 Role(light 1.43~1.48, dark 1.61~1.85)과 비슷해 예외를 두지 않았다.
+
+## Comments
+
+- 2026-12-21 PR #75로 main에 머지된 것을 확인하고 닫는다.
