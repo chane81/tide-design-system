@@ -180,6 +180,11 @@ export function createNumericFormatter(
 
       return Number.isNaN(value) ? null : value;
     },
+    // 큰 수·소수 자리를 지키려고 Number를 거치지 않는다. 치는 중인 `-`·끝의 `.`은 숫자로 보내지 않는다.
+    toFormValue: (digits) =>
+      Number.isNaN(Number.parseFloat(digits))
+        ? ""
+        : digits.replace(/\.$/, "").replace(/^(-?)\./, "$10."),
     fromValue: (value) =>
       typeof value === "number" ? toNumericString(value, decimalPlaces) : value,
     accepts: (text) =>

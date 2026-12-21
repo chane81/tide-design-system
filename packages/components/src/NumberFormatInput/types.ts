@@ -65,6 +65,8 @@ export interface NumberFormatter {
   readonly parse: (text: string) => string;
   /** `digits`를 콜백의 `value`로 바꾼다. 숫자가 없으면(`-`, `.`) `null`이다. */
   readonly toValue: (digits: string) => number | null;
+  /** `digits`를 폼에 제출할 글자로 바꾼다. 숫자가 아니면 빈 글자다. */
+  readonly toFormValue: (digits: string) => string;
   /** 바깥에서 받은 값을 `digits`로 바꾼다. */
   readonly fromValue: (value: number | string) => string;
   /** 이 글자 중에 입력 칸이 받을 수 있는 글자가 하나라도 있는지 */

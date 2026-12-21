@@ -4,7 +4,9 @@ import { useLayoutEffect, useMemo, useRef, type ComponentProps, type ReactElemen
 import { mergeRefs } from "react-aria";
 
 import type { InputSize } from "../_internal/constants/inputClass";
+import { useFieldControl } from "../_internal/hooks/useFieldControl";
 import { Input } from "../Input/Input";
+import { useFormReset } from "./hooks/useFormReset";
 import { useNumberText } from "./hooks/useNumberText";
 import { createInputGuard } from "./libs/inputGuard";
 import { createMaskFormatter } from "./libs/maskFormatter";
@@ -38,6 +40,11 @@ export interface NumberFormatInputOwnProps extends NumericFormatOptions, Numeric
   size?: InputSize;
   /** 오류 상태. `aria-invalid="true"`와 `data-invalid`가 붙는다. Field 값보다 여기 준 값이 이긴다. */
   invalid?: boolean;
+  /**
+   * 폼 필드 이름. 화면 글자가 아니라 포맷을 뺀 값이 제출된다(숫자 모드 `"-1234.5"`, 패턴 모드 `"01012345678"`).
+   * 숫자가 없으면 빈 글자다. 폼을 reset하면 처음 값으로 돌아간다.
+   */
+  name?: string;
 }
 
 type NumberFormatInputModeProps =
@@ -55,7 +62,7 @@ export type NumberFormatInputProps = NumberFormatInputModeProps &
 /**
  * 칠 때 바로 포맷하는 숫자 입력. 자릿수 묶음·prefix·suffix·소수 자릿수(숫자 모드)와
  * `mask` 틀(패턴 모드)을 다룬다. `<input type="text">`이고 Field 안에서 label·설명·오류가 연결된다.
- * Tide props: `mask`, `value`, `defaultValue`, `onValueChange`, `size`, `invalid`, `prefix`, `suffix`, `decimalPlaces`, `fixedDecimalPlaces`, `allowNegative`, `min`, `max`, `groupStyle`, `groupSeparator`, `decimalSeparator`, `locale` ({@link NumberFormatInputOwnProps}). 나머지는 `<input>` 속성.
+ * Tide props: `mask`, `value`, `defaultValue`, `onValueChange`, `size`, `invalid`, `name`, `prefix`, `suffix`, `decimalPlaces`, `fixedDecimalPlaces`, `allowNegative`, `min`, `max`, `groupStyle`, `groupSeparator`, `decimalSeparator`, `locale` ({@link NumberFormatInputOwnProps}). 나머지는 `<input>` 속성.
  */
 export function NumberFormatInput({
   mask,
@@ -73,6 +80,7 @@ export function NumberFormatInput({
   groupSeparator,
   decimalSeparator,
   locale,
+  name,
   inputMode,
   ref,
   onInput,
@@ -126,6 +134,8 @@ export function NumberFormatInput({
     () => mergeRefs<HTMLInputElement>(ref, maskitoRef, inputRef),
     [ref, maskitoRef],
   );
+  useFormReset(inputRef, props.form, text.reset);
+  const { disabled } = useFieldControl({ disabled: props.disabled });
   // WebKit은 코드로 값을 바꿔 커서가 끝으로 가도 selectionchange를 보내지 않는다.
   useLayoutEffect(() => {
     const element = inputRef.current;
@@ -133,26 +143,38 @@ export function NumberFormatInput({
   }, [formatter, isDraft, text.text]);
 
   return (
-    <Input
-      {...props}
-      ref={mergedRef}
-      type="text"
-      inputMode={
-        inputMode ??
-        (mask !== undefined || decimalPlaces === 0
-          ? "numeric"
-          : allowNegative
-            ? undefined
-            : "decimal")
-      }
-      value={text.text}
-      // Maskito는 값을 바꾼 뒤 input 이벤트로 알린다. onChange만 받으면 React가 읽기 전용 경고를 낸다.
-      onInput={(event) => {
-        text.onInput(event);
-        onInput?.(event);
-      }}
-      onChange={onChange ?? noop}
-    />
+    <>
+      <Input
+        {...props}
+        ref={mergedRef}
+        type="text"
+        inputMode={
+          inputMode ??
+          (mask !== undefined || decimalPlaces === 0
+            ? "numeric"
+            : allowNegative
+              ? undefined
+              : "decimal")
+        }
+        value={text.text}
+        // Maskito는 값을 바꾼 뒤 input 이벤트로 알린다. onChange만 받으면 React가 읽기 전용 경고를 낸다.
+        onInput={(event) => {
+          text.onInput(event);
+          onInput?.(event);
+        }}
+        onChange={onChange ?? noop}
+      />
+      {/* 화면 글자 칸은 name 없이 required 검사만 맡는다. hidden은 검사 대상이 아니다. */}
+      {name !== undefined && (
+        <input
+          type="hidden"
+          name={name}
+          value={text.formValue}
+          form={props.form}
+          disabled={disabled}
+        />
+      )}
+    </>
   );
 }
 

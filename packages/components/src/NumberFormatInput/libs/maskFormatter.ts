@@ -60,6 +60,7 @@ export function createMaskFormatter(mask: string | readonly string[]): NumberFor
     format,
     parse: maskDigits,
     toValue: (digits) => (digits === "" ? null : Number(digits)),
+    toFormValue: (digits) => digits,
     fromValue: (value) => maskDigits(String(value)),
     accepts: (text) => maskDigits(text) !== "",
   };

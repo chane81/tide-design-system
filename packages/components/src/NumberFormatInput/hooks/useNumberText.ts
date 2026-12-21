@@ -45,6 +45,10 @@ export interface NumberText {
   readonly isDraft: boolean;
   /** 마지막으로 확정한 화면 글자 */
   readonly committedText: RefObject<string>;
+  /** 폼에 제출할 글자. 조합 중인 글자는 넣지 않는다. */
+  readonly formValue: string;
+  /** 처음 받은 값(`value ?? defaultValue`)으로 되돌리고 알린다. 폼 reset에 쓴다. */
+  readonly reset: () => void;
   readonly onCompositionChange: (composing: boolean) => void;
   readonly onInput: (event: FormEvent<HTMLInputElement>) => void;
 }
@@ -64,7 +68,8 @@ export function useNumberText({
     return { text, digits: formatter.parse(text), pending: [], outside: value, formatterKey };
   };
 
-  const [stored, setStored] = useState<TextState>(() => fromOutside(value ?? defaultValue));
+  const [initial] = useState(() => value ?? defaultValue);
+  const [stored, setStored] = useState<TextState>(() => fromOutside(initial));
   let state = stored;
   if (state.formatterKey !== formatterKey) {
     const text = formatter.format(state.digits);
@@ -112,6 +117,8 @@ export function useNumberText({
     text: draft ?? state.text,
     isDraft: draft !== null,
     committedText,
+    formValue: formatter.toFormValue(state.digits),
+    reset: () => commit(fromOutside(initial).text),
     onCompositionChange,
     onInput: (event) => {
       // 조합 중인 글자는 React가 되돌리지 않게 화면 글자로만 둔다.
