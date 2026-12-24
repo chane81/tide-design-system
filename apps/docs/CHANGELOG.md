@@ -1,5 +1,25 @@
 # @tide-tds/docs
 
+## 0.13.5
+
+### 수정 (patch)
+
+- [#153](https://github.com/chane81/tide-design-system/pull/153) [`c19c1ad`](https://github.com/chane81/tide-design-system/commit/c19c1add9c5a6adc2d1292b7498ffb228ac2ea27) [@chane81](https://github.com/chane81) - `NumberFormatInput` 문서에 「폼 제출(name)」 절을 더해 모드별 제출 값을 표로 보여 줍니다.
+
+- [#160](https://github.com/chane81/tide-design-system/pull/160) [`c6fe395`](https://github.com/chane81/tide-design-system/commit/c6fe39565fbfa0d9af658765e6381078e1854eb1) [@chane81](https://github.com/chane81) - Button·IconButton·Link·아이콘 문서의 예시 코드에 바깥 배치용 요소가 나오지 않습니다. props 예시는 Controls를 바꾸면 코드도 바뀌고, 로딩 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#154](https://github.com/chane81/tide-design-system/pull/154) [`f933c3a`](https://github.com/chane81/tide-design-system/commit/f933c3ae3cddd6c70c3d2e38565aed851d5aa795) [@chane81](https://github.com/chane81) - Field·Textarea·Select 문서의 예시 코드에 바깥 배치용 요소와 예시 주제가 아닌 Field가 나오지 않습니다. props 예시는 Controls를 바꾸면 코드도 바뀌고, 상태를 쓰는 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#157](https://github.com/chane81/tide-design-system/pull/157) [`d3f4342`](https://github.com/chane81/tide-design-system/commit/d3f43427e0857ac0ca741437d6bd504e7fee95f9) [@chane81](https://github.com/chane81) - Badge·Tag·Avatar 문서의 예시 코드에 바깥 배치용 요소가 나오지 않습니다. 비교 예시는 렌더된 JSX로 보이고, 지우기·비활성 Tag 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#155](https://github.com/chane81/tide-design-system/pull/155) [`db3eae6`](https://github.com/chane81/tide-design-system/commit/db3eae6eda0f513737c44097b2d20272d7b6861c) [@chane81](https://github.com/chane81) - Alert·Progress·Spinner·Skeleton 문서의 예시 코드에 바깥 배치용 요소가 나오지 않습니다. props 예시는 Controls를 바꾸면 코드도 바뀌고, Alert의 닫기와 동작 뒤에 알리기 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#158](https://github.com/chane81/tide-design-system/pull/158) [`708ed90`](https://github.com/chane81/tide-design-system/commit/708ed90ceef6d243d036e57e0bc5a12c588f73b0) [@chane81](https://github.com/chane81) - Card·Separator·Table·VisuallyHidden·Breadcrumb·Pagination 문서의 예시 코드에 스토리 객체와 바깥 배치용 요소가 나오지 않고, 하위 Component 조합이 렌더된 JSX로 보입니다. Pagination 상태 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#156](https://github.com/chane81/tide-design-system/pull/156) [`ff143e1`](https://github.com/chane81/tide-design-system/commit/ff143e1ec64d881fc6603b322360996f9a179eb5) [@chane81](https://github.com/chane81) - Accordion·Tabs·Menu 문서의 예시 코드에 스토리 파일 안의 보조 Component와 바깥 배치용 요소가 나오지 않습니다. props 예시는 Controls를 바꾸면 코드도 바뀌고, 상태를 쓰는 예시는 복사해서 쓸 수 있는 코드로 보입니다.
+
+- [#159](https://github.com/chane81/tide-design-system/pull/159) [`d638087`](https://github.com/chane81/tide-design-system/commit/d638087900d44d8b403297350147e906d1c1ba12) [@chane81](https://github.com/chane81) - Dialog·Popover·Tooltip·Toast 문서의 예시 코드에 바깥 배치용 요소와 스토리 객체가 나오지 않습니다. 하나만 그리는 예시는 Controls를 바꾸면 코드도 바뀌고, 상태를 쓰는 예시와 Toast 예시는 큐·`ToastRegion`·`queue.add`까지 복사해서 쓸 수 있는 코드로 보입니다.
+
 ## 0.13.4
 
 ### 수정 (patch)
